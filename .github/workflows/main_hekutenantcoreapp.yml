@@ -7,16 +7,23 @@ on:
   push:
     branches:
       - main
+  # PRs into main get the same build + tests as a status check; the Azure steps below are
+  # skipped for them, so a PR never deploys.
   pull_request:
     branches:
       - main
   workflow_dispatch:
 
 jobs:
-  build:
+  build-and-deploy:
+    # Build and deploy merged into one job so the published app never needs to round-trip through
+    # actions/upload-artifact + actions/download-artifact — that hand-off was what consumed Actions
+    # artifact storage quota on every push. The dotnet publish output stays on this runner's own
+    # filesystem and is deployed straight from there.
     runs-on: windows-latest
     permissions:
       contents: read #This is required for actions/checkout
+      id-token: write #This is required for requesting the JWT (azure/login OIDC)
 
     steps:
       - uses: actions/checkout@v4
@@ -30,13 +37,18 @@ jobs:
         run: npm ci
         working-directory: ./frontend
 
+      - name: Test Angular
+        # Vitest + jsdom, no browser needed. A failing spec fails the job before anything deploys.
+        run: npx ng test --watch=false
+        working-directory: ./frontend
+
       - name: Build Angular
         run: npm run build
         working-directory: ./frontend
 
       - name: Copy Angular build to wwwroot
         # wwwroot is .gitignored; this rebuilt bundle is the single source of the deployed
-        # frontend, picked up by `dotnet publish ./backend` below.
+        # frontend, picked up by `dotnet publish` of Hekutenantcoreapp.Api below.
         run: |
           New-Item -ItemType Directory -Force -Path ./backend/Hekutenantcoreapp.Api/wwwroot
           Copy-Item -Recurse -Force ./frontend/dist/frontend/browser/* ./backend/Hekutenantcoreapp.Api/wwwroot/
@@ -50,33 +62,40 @@ jobs:
         run: dotnet build ./backend --configuration Release
 
       - name: Test with dotnet
+        # A failing test fails the job before anything deploys.
         run: dotnet test ./backend --configuration Release --no-build
 
-      - name: dotnet publish
-        run: dotnet publish ./backend/Hekutenantcoreapp.Api -c Release -o "${{env.DOTNET_ROOT}}/myapp"
+      - name: Build EF Core migration bundle
+        # Built on every run (PRs included) so a broken migration fails the check early.
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.16
+          dotnet ef migrations bundle --project ./backend/Hekutenantcoreapp.Infrastructure --startup-project ./backend/Hekutenantcoreapp.Api --configuration Release --output ./efbundle.exe --force
 
-      - name: Upload artifact for deployment job
+      - name: Apply database migrations
+        # Runs before the deploy so new code never meets an old schema. The bundle is idempotent:
+        # it applies only pending migrations ("Done." with nothing to do otherwise). Migrations
+        # must stay backward-compatible (expand, deploy, contract): the old code keeps running
+        # against the new schema until the deploy below finishes. The connection string is
+        # this app's OWN production database (never a sibling's) and lives only in the
+        # DB_CONNECTION_STRING repository secret. For Supabase use the IPv4 session pooler host.
         if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: .net-app
-          path: ${{env.DOTNET_ROOT}}/myapp
+        shell: pwsh
+        env:
+          DB_CONNECTION_STRING: ${{ secrets.DB_CONNECTION_STRING }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:DB_CONNECTION_STRING)) {
+            Write-Host "::warning::DB_CONNECTION_STRING secret is not set; migrations were NOT applied. Apply them manually (dotnet ef database update) or add the secret."
+            exit 0
+          }
+          ./efbundle.exe --connection $env:DB_CONNECTION_STRING
 
-  deploy:
-    runs-on: windows-latest
-    needs: build
-    if: github.event_name != 'pull_request'
-    permissions:
-      id-token: write #This is required for requesting the JWT
-      contents: read #This is required for actions/checkout
-
-    steps:
-      - name: Download artifact from build job
-        uses: actions/download-artifact@v4
-        with:
-          name: .net-app
+      - name: dotnet publish
+        # Only the API project: publishing the whole solution also copied Hekutenantcoreapp.Tests and its
+        # test-only packages (xunit, Moq, ...) into the deployed package.
+        run: dotnet publish ./backend/Hekutenantcoreapp.Api/Hekutenantcoreapp.Api.csproj -c Release --no-build -o "${{env.DOTNET_ROOT}}/myapp"
 
       - name: Login to Azure
+        if: github.event_name != 'pull_request'
         uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_43E3F1B9CDF343C98F603F9BF78AAE11 }}
@@ -84,9 +103,27 @@ jobs:
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_8B8AA3D2D5764BC7AB3C2DD24486D3CF }}
 
       - name: Deploy to Azure Web App
+        if: github.event_name != 'pull_request'
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
         with:
           app-name: 'hekutenantcoreapp'
           slot-name: 'Production'
-          package: .
+          package: ${{env.DOTNET_ROOT}}/myapp
+
+      - name: Smoke test /health
+        # Fails the run if the deployed app isn't healthy (app up AND database reachable).
+        # Retries because the app restarts after a deploy and the first DB connection is slow.
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: |
+          $url = "${{ steps.deploy-to-webapp.outputs.webapp-url }}".TrimEnd('/') + "/health"
+          for ($i = 1; $i -le 10; $i++) {
+            try {
+              $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 60
+              if ($r.StatusCode -eq 200) { Write-Host "Attempt ${i}: $url is $($r.Content)"; exit 0 }
+            } catch { Write-Host "Attempt ${i}: $url not healthy yet ($($_.Exception.Message))" }
+            Start-Sleep -Seconds 15
+          }
+          Write-Error "$url did not return 200 after 10 attempts"
+          exit 1
