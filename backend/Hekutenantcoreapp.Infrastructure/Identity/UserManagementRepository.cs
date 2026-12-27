@@ -105,12 +105,12 @@ public class UserManagementRepository : IUserManagementRepository
             usersQuery = usersQuery.Where(u => u.IsActive == statusFilter.Value);
         }
 
-        return sortBy?.ToLower() switch
+        return (sortBy?.ToLower() switch
         {
             "email" => sortDirection == "desc" ? usersQuery.OrderByDescending(u => u.Email) : usersQuery.OrderBy(u => u.Email),
             "createdat" => sortDirection == "desc" ? usersQuery.OrderByDescending(u => u.CreatedAt) : usersQuery.OrderBy(u => u.CreatedAt),
             _ => sortDirection == "desc" ? usersQuery.OrderByDescending(u => u.UserName) : usersQuery.OrderBy(u => u.UserName)
-        };
+        }).ThenByUniqueKey(x => x.Id, sortDirection);
     }
 
     private static UserListResult MapToResult(ApplicationUser user, IList<string> roles) => new()

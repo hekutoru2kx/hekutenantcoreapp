@@ -78,7 +78,7 @@ public class EmployeeRepository : IEmployeeRepository
                 || (e.JobTitle != null && e.JobTitle.ToLower().Contains(term)));
         }
 
-        return sortBy?.ToLower() switch
+        return (sortBy?.ToLower() switch
         {
             "hiredate" => sortDirection == "desc"
                 ? employeesQuery.OrderByDescending(e => e.HireDate)
@@ -86,7 +86,7 @@ public class EmployeeRepository : IEmployeeRepository
             _ => sortDirection == "desc"
                 ? employeesQuery.OrderByDescending(e => e.JobTitle)
                 : employeesQuery.OrderBy(e => e.JobTitle)
-        };
+        }).ThenByUniqueKey(x => x.Id, sortDirection);
     }
 
     public async Task<EmployeeResult?> GetEmployeeByIdAsync(int employeeId)

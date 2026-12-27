@@ -70,7 +70,7 @@ public class TenantRepository : ITenantRepository
             tenantsQuery = tenantsQuery.Where(t => t.Name.ToLower().Contains(term));
         }
 
-        return sortBy?.ToLower() switch
+        return (sortBy?.ToLower() switch
         {
             "createdat" => sortDirection == "desc"
                 ? tenantsQuery.OrderByDescending(t => t.CreatedAt)
@@ -78,7 +78,7 @@ public class TenantRepository : ITenantRepository
             _ => sortDirection == "desc"
                 ? tenantsQuery.OrderByDescending(t => t.Name)
                 : tenantsQuery.OrderBy(t => t.Name)
-        };
+        }).ThenByUniqueKey(x => x.Id, sortDirection);
     }
 
     public async Task<TenantResult?> GetTenantByIdAsync(int tenantId)

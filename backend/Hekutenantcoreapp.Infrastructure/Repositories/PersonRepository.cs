@@ -93,7 +93,7 @@ public class PersonRepository : IPersonRepository
         if (countryId.HasValue)
             personsQuery = personsQuery.Where(p => p.CountryId == countryId.Value);
 
-        return sortBy?.ToLower() switch
+        return (sortBy?.ToLower() switch
         {
             "firstname" => sortDirection == "desc"
                 ? personsQuery.OrderByDescending(p => p.FirstName)
@@ -110,7 +110,7 @@ public class PersonRepository : IPersonRepository
             _ => sortDirection == "desc"
                 ? personsQuery.OrderByDescending(p => p.LastName)
                 : personsQuery.OrderBy(p => p.LastName)
-        };
+        }).ThenByUniqueKey(x => x.Id, sortDirection);
     }
 
     private async Task<(Dictionary<string, string?> linkedUserNames, Dictionary<string, TenantMembershipStatus> linkedStatuses)> GetLinkedUserDataAsync(IList<Person> persons)
