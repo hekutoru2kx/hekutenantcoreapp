@@ -166,7 +166,12 @@ builder.Services.AddScoped<IContentRepository, ContentRepository>();
 builder.Services.AddScoped<IContentPartitionResolver, TenantContentPartitionResolver>();
 builder.Services.AddScoped<IContentAccessPolicy, PersonContentAccessPolicy>();
 if (string.Equals(builder.Configuration["ContentStorage:Provider"], "AzureBlob", StringComparison.OrdinalIgnoreCase))
+{
+    // One client for the app's lifetime (thread-safe, reuses its HTTP pipeline); the storage
+    // class itself stays scoped because its partition resolver is per-tenant.
+    builder.Services.AddSingleton(sp => AzureBlobContentStorage.CreateContainerClient(sp.GetRequiredService<IConfiguration>()));
     builder.Services.AddScoped<IContentStorage, AzureBlobContentStorage>();
+}
 else
     builder.Services.AddScoped<IContentStorage, LocalDiskContentStorage>();
 //Export safety cap (shared by every repository's unpaged GetAllXAsync) — null/<=0 is unlimited
