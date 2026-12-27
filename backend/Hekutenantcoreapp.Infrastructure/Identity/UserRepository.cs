@@ -230,14 +230,14 @@ public async Task UpsertPersonAsync(string userId, UpsertPersonRequest request)
             FirstName = request.FirstName,
             LastName = request.LastName,
             Birthday = request.Birthday,
-            DocumentType = request.DocumentType != null ? Enum.Parse<DocumentType>(request.DocumentType) : null,
+            DocumentType = !string.IsNullOrEmpty(request.DocumentType) ? Enum.Parse<DocumentType>(request.DocumentType) : null,
             DocumentId = string.IsNullOrEmpty(request.DocumentId) ? null : request.DocumentId,
             Phone = string.IsNullOrEmpty(request.Phone) ? null : request.Phone,
             PhoneExtension = string.IsNullOrEmpty(request.PhoneExtension) ? null : request.PhoneExtension,
             Email = string.IsNullOrEmpty(request.Email) ? null : request.Email,
             Address = string.IsNullOrEmpty(request.Address) ? null : request.Address,
             PostalCode = string.IsNullOrEmpty(request.PostalCode) ? null : request.PostalCode,
-            Gender = request.Gender != null ? Enum.Parse<Gender>(request.Gender) : null,
+            Gender = !string.IsNullOrEmpty(request.Gender) ? Enum.Parse<Gender>(request.Gender) : null,
             AlternativePhone = string.IsNullOrEmpty(request.AlternativePhone) ? null : request.AlternativePhone,
             CountryId = request.CountryId,
             StateId = request.StateId,
@@ -252,14 +252,14 @@ public async Task UpsertPersonAsync(string userId, UpsertPersonRequest request)
         existingLinkedPerson.FirstName = request.FirstName;
         existingLinkedPerson.LastName = request.LastName;
         existingLinkedPerson.Birthday = request.Birthday;
-        existingLinkedPerson.DocumentType = request.DocumentType != null ? Enum.Parse<DocumentType>(request.DocumentType) : null;
+        existingLinkedPerson.DocumentType = !string.IsNullOrEmpty(request.DocumentType) ? Enum.Parse<DocumentType>(request.DocumentType) : null;
         existingLinkedPerson.DocumentId = string.IsNullOrEmpty(request.DocumentId) ? null : request.DocumentId;
         existingLinkedPerson.Phone = string.IsNullOrEmpty(request.Phone) ? null : request.Phone;
         existingLinkedPerson.PhoneExtension = string.IsNullOrEmpty(request.PhoneExtension) ? null : request.PhoneExtension;
         existingLinkedPerson.Email = string.IsNullOrEmpty(request.Email) ? null : request.Email;
         existingLinkedPerson.Address = string.IsNullOrEmpty(request.Address) ? null : request.Address;
         existingLinkedPerson.PostalCode = string.IsNullOrEmpty(request.PostalCode) ? null : request.PostalCode;
-        existingLinkedPerson.Gender = request.Gender != null ? Enum.Parse<Gender>(request.Gender) : null;
+        existingLinkedPerson.Gender = !string.IsNullOrEmpty(request.Gender) ? Enum.Parse<Gender>(request.Gender) : null;
         existingLinkedPerson.AlternativePhone = string.IsNullOrEmpty(request.AlternativePhone) ? null : request.AlternativePhone;
         existingLinkedPerson.CountryId = request.CountryId;
         existingLinkedPerson.StateId = request.StateId;
