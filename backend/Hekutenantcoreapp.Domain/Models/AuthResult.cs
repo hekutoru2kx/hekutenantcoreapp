@@ -12,6 +12,8 @@ public class AuthResult
 
     public string PreferredTheme { get; set; } = "azure";
 
+    public string PreferredLanguage { get; set; } = string.Empty;
+
     public int? TenantId { get; set; }
     public string? TenantName { get; set; }
     public IList<TenantSummaryResult> AvailableTenants { get; set; } = new List<TenantSummaryResult>();

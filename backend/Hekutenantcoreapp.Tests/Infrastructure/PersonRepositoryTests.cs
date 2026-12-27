@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Resources;
 using Hekutenantcoreapp.Domain.Entities;
 using Hekutenantcoreapp.Domain.Models;
@@ -76,7 +77,7 @@ public class PersonRepositoryTests
         await using var context = CreateContext(dbName);
         var repository = CreateRepository(context, exportMaxRows: 1);
 
-        await Assert.ThrowsAsync<Exception>(() => repository.GetAllPersonsAsync(null, null, null, null));
+        await Assert.ThrowsAsync<UserMessageException>(() => repository.GetAllPersonsAsync(null, null, null, null));
     }
 
     // Five people share a last name and are inserted out of Id order. Paging through them two

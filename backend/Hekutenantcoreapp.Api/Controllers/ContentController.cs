@@ -45,7 +45,7 @@ public class ContentController : ControllerBase
         catch (Exception ex)
         {
             _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(ContentController)}", ex);
-            return NotFound(ex.Message);
+            return NotFound(this.UserMessage(ex));
         }
     }
 }

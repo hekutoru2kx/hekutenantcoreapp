@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Domain.Catalogs;
 using Hekutenantcoreapp.Domain.Models;
@@ -42,31 +43,31 @@ public class RoleManagementRepository : IRoleManagementRepository
     public async Task CreateRoleAsync(string name)
     {
         if (await _roleManager.RoleExistsAsync(name))
-            throw new Exception(_localizer["RoleAlreadyExists"]);
+            throw new UserMessageException(_localizer["RoleAlreadyExists"]);
 
         var result = await _roleManager.CreateAsync(new IdentityRole(name));
         if (!result.Succeeded)
-            throw new Exception(string.Join(", ", result.Errors.Select(e => e.Description)));
+            throw new UserMessageException(string.Join(", ", result.Errors.Select(e => e.Description)));
     }
 
     public async Task DeleteRoleAsync(string name)
     {
         if (string.Equals(name, "Admin", StringComparison.OrdinalIgnoreCase)
             || string.Equals(name, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
-            throw new Exception(_localizer["CannotDeleteAdminRole"]);
+            throw new UserMessageException(_localizer["CannotDeleteAdminRole"]);
 
         var role = await _roleManager.FindByNameAsync(name)
-            ?? throw new Exception(_localizer["RoleNotFound"]);
+            ?? throw new UserMessageException(_localizer["RoleNotFound"]);
 
         var result = await _roleManager.DeleteAsync(role);
         if (!result.Succeeded)
-            throw new Exception(string.Join(", ", result.Errors.Select(e => e.Description)));
+            throw new UserMessageException(string.Join(", ", result.Errors.Select(e => e.Description)));
     }
 
     public async Task AssignClaimsAsync(string roleName, IList<PermissionClaimResult> claims)
     {
         var role = await _roleManager.FindByNameAsync(roleName)
-            ?? throw new Exception(_localizer["RoleNotFound"]);
+            ?? throw new UserMessageException(_localizer["RoleNotFound"]);
 
         var currentClaims = await _roleManager.GetClaimsAsync(role);
         foreach (var claim in currentClaims)

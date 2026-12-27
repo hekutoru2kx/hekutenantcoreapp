@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Domain.Entities;
 using Hekutenantcoreapp.Domain.Models;
@@ -71,7 +72,7 @@ public class UserManagementRepository : IUserManagementRepository
 
         var totalCount = await usersQuery.CountAsync();
         if (!_exportSettings.IsUnlimited && totalCount > _exportSettings.MaxRows)
-            throw new Exception(_localizer["ExportTooLarge", _exportSettings.MaxRows!.Value]);
+            throw new UserMessageException(_localizer["ExportTooLarge", _exportSettings.MaxRows!.Value]);
 
         var users = await usersQuery.ToListAsync();
 
@@ -140,12 +141,12 @@ public class UserManagementRepository : IUserManagementRepository
 
         var result = await _userManager.CreateAsync(user, request.Password);
         if (!result.Succeeded)
-            throw new Exception(string.Join(", ", result.Errors.Select(e => e.Description)));
+            throw new UserMessageException(string.Join(", ", result.Errors.Select(e => e.Description)));
 
         if (!string.IsNullOrEmpty(request.Role))
         {
             if (!string.Equals(request.Role, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
-                throw new Exception(_localizer["OnlyGlobalRoleIsSuperAdmin"]);
+                throw new UserMessageException(_localizer["OnlyGlobalRoleIsSuperAdmin"]);
             await _userManager.AddToRoleAsync(user, request.Role);
         }
 
@@ -161,7 +162,7 @@ public class UserManagementRepository : IUserManagementRepository
     public async Task GrantSuperAdminAsync(string userId)
     {
         var user = await _userManager.FindByIdAsync(userId)
-            ?? throw new Exception(_localizer["UserNotFound"]);
+            ?? throw new UserMessageException(_localizer["UserNotFound"]);
 
         if (!await _userManager.IsInRoleAsync(user, "SuperAdmin"))
             await _userManager.AddToRoleAsync(user, "SuperAdmin");
@@ -170,14 +171,14 @@ public class UserManagementRepository : IUserManagementRepository
     public async Task RevokeSuperAdminAsync(string userId)
     {
         var user = await _userManager.FindByIdAsync(userId)
-            ?? throw new Exception(_localizer["UserNotFound"]);
+            ?? throw new UserMessageException(_localizer["UserNotFound"]);
 
         if (!await _userManager.IsInRoleAsync(user, "SuperAdmin"))
             return;
 
         var superAdmins = await _userManager.GetUsersInRoleAsync("SuperAdmin");
         if (superAdmins.Count <= 1)
-            throw new Exception(_localizer["CannotRemoveLastSuperAdmin"]);
+            throw new UserMessageException(_localizer["CannotRemoveLastSuperAdmin"]);
 
         await _userManager.RemoveFromRoleAsync(user, "SuperAdmin");
     }
@@ -185,7 +186,7 @@ public class UserManagementRepository : IUserManagementRepository
     public async Task DeactivateUserAsync(string userId)
     {
         var user = await _userManager.FindByIdAsync(userId)
-            ?? throw new Exception(_localizer["UserNotFound"]);
+            ?? throw new UserMessageException(_localizer["UserNotFound"]);
 
         user.IsActive = false;
         await _userManager.UpdateAsync(user);
@@ -194,7 +195,7 @@ public class UserManagementRepository : IUserManagementRepository
     public async Task ActivateUserAsync(string userId)
     {
         var user = await _userManager.FindByIdAsync(userId)
-            ?? throw new Exception(_localizer["UserNotFound"]);
+            ?? throw new UserMessageException(_localizer["UserNotFound"]);
 
         user.IsActive = true;
         await _userManager.UpdateAsync(user);
@@ -203,13 +204,13 @@ public class UserManagementRepository : IUserManagementRepository
     public async Task ResetPasswordAsync(string userId, string newPassword)
     {
         var user = await _userManager.FindByIdAsync(userId)
-            ?? throw new Exception(_localizer["UserNotFound"]);
+            ?? throw new UserMessageException(_localizer["UserNotFound"]);
 
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
         var result = await _userManager.ResetPasswordAsync(user, token, newPassword);
 
         if (!result.Succeeded)
-            throw new Exception(string.Join(", ", result.Errors.Select(e => e.Description)));
+            throw new UserMessageException(string.Join(", ", result.Errors.Select(e => e.Description)));
 
         user.MustChangePassword = true;
         await _userManager.UpdateAsync(user);
@@ -218,25 +219,25 @@ public class UserManagementRepository : IUserManagementRepository
     public async Task SetDefaultTenantAsync(string userId, int? tenantId)
     {
         var user = await _userManager.FindByIdAsync(userId)
-            ?? throw new Exception(_localizer["UserNotFound"]);
+            ?? throw new UserMessageException(_localizer["UserNotFound"]);
 
         user.DefaultTenantId = tenantId;
 
         var result = await _userManager.UpdateAsync(user);
         if (!result.Succeeded)
-            throw new Exception(string.Join(", ", result.Errors.Select(e => e.Description)));
+            throw new UserMessageException(string.Join(", ", result.Errors.Select(e => e.Description)));
     }
 
     public async Task DeleteUserAsync(string userId)
     {
         var user = await _userManager.FindByIdAsync(userId)
-            ?? throw new Exception(_localizer["UserNotFound"]);
+            ?? throw new UserMessageException(_localizer["UserNotFound"]);
 
         var normalizedEmail = user.NormalizedEmail;
 
         var result = await _userManager.DeleteAsync(user);
         if (!result.Succeeded)
-            throw new Exception(string.Join(", ", result.Errors.Select(e => e.Description)));
+            throw new UserMessageException(string.Join(", ", result.Errors.Select(e => e.Description)));
 
         if (!string.IsNullOrEmpty(normalizedEmail))
         {

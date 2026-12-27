@@ -202,4 +202,7 @@
   <data name="SaveFailedDuplicate" xml:space="preserve">
     <value>A record with that data already exists.</value>
   </data>
+  <data name="UnexpectedError" xml:space="preserve">
+    <value>Something went wrong. Try again, and contact the administrator if it continues.</value>
+  </data>
 </root>

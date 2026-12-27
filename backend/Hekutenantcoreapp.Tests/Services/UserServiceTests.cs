@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Services;
 using Hekutenantcoreapp.Domain.Interfaces;
@@ -34,7 +35,7 @@ public class UserServiceTests
 
         var service = CreateService();
 
-        var ex = await Assert.ThrowsAsync<Exception>(() => service.UpdateProfileAsync(new UpdateProfileRequest
+        var ex = await Assert.ThrowsAsync<UserMessageException>(() => service.UpdateProfileAsync(new UpdateProfileRequest
         {
             UserId = "user-1",
             Email = "a@x.com",

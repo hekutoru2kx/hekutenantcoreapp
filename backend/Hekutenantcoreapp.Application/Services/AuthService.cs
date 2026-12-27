@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Domain.Enums;
 using Hekutenantcoreapp.Domain.Interfaces;
@@ -58,7 +59,7 @@ public class AuthService : IAuthService
             : request.TenantId;
 
         if (!await _tenantRepository.IsActiveTenantAsync(tenantId))
-            throw new Exception(_localizer["TenantNotActive"]);
+            throw new UserMessageException(_localizer["TenantNotActive"]);
 
         var appSettings = await _appSettingsRepository.GetSettingsAsync();
         var requireConfirmation = appSettings.RequireEmailConfirmation;
@@ -91,11 +92,11 @@ public class AuthService : IAuthService
             };
         }
 
-        var (_, roles, mustChangePassword, preferredTheme, _) = await _userRepository.GetUserInfoAsync(userId);
+        var (_, roles, mustChangePassword, preferredTheme, preferredLanguage, _) = await _userRepository.GetUserInfoAsync(userId);
         var tenant = await _tenantRepository.GetTenantByIdAsync(tenantId);
         var result = await MintTenantScopedTokenAsync(
             userId, request.Email, request.UserName, roles.Contains("SuperAdmin"),
-            mustChangePassword, preferredTheme, tenantId, tenant?.Name);
+            mustChangePassword, preferredTheme, preferredLanguage, tenantId, tenant?.Name);
 
         var (subject, body) = _emailTemplates.Welcome(request.UserName);
         await _emailService.SendAsync(request.Email, subject, body);
@@ -106,21 +107,21 @@ public class AuthService : IAuthService
     public async Task<AuthResult> LoginAsync(string email, string password)
     {
         var userId = await _userRepository.ValidateUserAsync(email, password)
-            ?? throw new Exception(_localizer["InvalidCredentials"]);
+            ?? throw new UserMessageException(_localizer["InvalidCredentials"]);
 
         var appSettings = await _appSettingsRepository.GetSettingsAsync();
         if (appSettings.RequireEmailConfirmation && !await _userRepository.IsEmailConfirmedAsync(userId))
-            throw new Exception(_localizer["EmailNotConfirmed"]);
+            throw new UserMessageException(_localizer["EmailNotConfirmed"]);
 
-        var (userName, roles, mustChangePassword, preferredTheme, defaultTenantId) = await _userRepository.GetUserInfoAsync(userId);
-        return await ResolveAndMintAsync(userId, email, userName, roles.Contains("SuperAdmin"), mustChangePassword, preferredTheme, defaultTenantId);
+        var (userName, roles, mustChangePassword, preferredTheme, preferredLanguage, defaultTenantId) = await _userRepository.GetUserInfoAsync(userId);
+        return await ResolveAndMintAsync(userId, email, userName, roles.Contains("SuperAdmin"), mustChangePassword, preferredTheme, preferredLanguage, defaultTenantId);
     }
 
     public async Task ConfirmEmailAsync(string userId, string token)
     {
         var confirmed = await _userRepository.ConfirmEmailAsync(userId, token);
         if (!confirmed)
-            throw new Exception(_localizer["EmailConfirmationInvalid"]);
+            throw new UserMessageException(_localizer["EmailConfirmationInvalid"]);
     }
 
     // Silent no-op when confirmation isn't required, the address isn't registered, or it's
@@ -154,25 +155,25 @@ public class AuthService : IAuthService
         var googleUser = await _googleTokenValidator.ValidateAsync(idToken);
 
         if (!googleUser.EmailVerified)
-            throw new Exception(_localizer["GoogleEmailNotVerified"]);
+            throw new UserMessageException(_localizer["GoogleEmailNotVerified"]);
 
         var (userId, isNewUser) = await _userRepository.FindOrCreateGoogleUserAsync(googleUser);
 
         if (isNewUser && tenantId.HasValue)
             await _tenantMembershipRepository.CreateAsync(userId, tenantId.Value, TenantMembershipStatus.Active);
 
-        var (userName, roles, mustChangePassword, preferredTheme, defaultTenantId) = await _userRepository.GetUserInfoAsync(userId);
+        var (userName, roles, mustChangePassword, preferredTheme, preferredLanguage, defaultTenantId) = await _userRepository.GetUserInfoAsync(userId);
         var isSuperAdmin = roles.Contains("SuperAdmin");
 
         AuthResult result;
         if (isNewUser && tenantId.HasValue)
         {
             var tenant = await _tenantRepository.GetTenantByIdAsync(tenantId.Value);
-            result = await MintTenantScopedTokenAsync(userId, googleUser.Email, userName, isSuperAdmin, mustChangePassword, preferredTheme, tenantId, tenant?.Name);
+            result = await MintTenantScopedTokenAsync(userId, googleUser.Email, userName, isSuperAdmin, mustChangePassword, preferredTheme, preferredLanguage, tenantId, tenant?.Name);
         }
         else
         {
-            result = await ResolveAndMintAsync(userId, googleUser.Email, userName, isSuperAdmin, mustChangePassword, preferredTheme, defaultTenantId);
+            result = await ResolveAndMintAsync(userId, googleUser.Email, userName, isSuperAdmin, mustChangePassword, preferredTheme, preferredLanguage, defaultTenantId);
         }
 
         if (isNewUser)
@@ -186,47 +187,47 @@ public class AuthService : IAuthService
 
     public async Task<AuthResult> SelectTenantAsync(string userId, int tenantId)
     {
-        var (userName, roles, mustChangePassword, preferredTheme, _) = await _userRepository.GetUserInfoAsync(userId);
+        var (userName, roles, mustChangePassword, preferredTheme, preferredLanguage, _) = await _userRepository.GetUserInfoAsync(userId);
         var isSuperAdmin = roles.Contains("SuperAdmin");
 
         if (!isSuperAdmin)
         {
             var status = await _tenantMembershipRepository.GetStatusAsync(userId, tenantId);
             if (status == TenantMembershipStatus.Suspended)
-                throw new Exception(_localizer["TenantAccessSuspended"]);
+                throw new UserMessageException(_localizer["TenantAccessSuspended"]);
             if (status == null)
-                throw new Exception(_localizer["NotTenantMember"]);
+                throw new UserMessageException(_localizer["NotTenantMember"]);
 
             await _tenantMembershipRepository.ActivateAsync(userId, tenantId);
         }
 
         var profile = await _userRepository.GetProfileAsync(userId);
         var tenant = await _tenantRepository.GetTenantByIdAsync(tenantId);
-        return await MintTenantScopedTokenAsync(userId, profile.Email, userName, isSuperAdmin, mustChangePassword, preferredTheme, tenantId, tenant?.Name);
+        return await MintTenantScopedTokenAsync(userId, profile.Email, userName, isSuperAdmin, mustChangePassword, preferredTheme, preferredLanguage, tenantId, tenant?.Name);
     }
 
     public async Task<AuthResult> JoinTenantAsPatientAsync(string userId, int tenantId)
     {
         if (!await _tenantRepository.IsActiveTenantAsync(tenantId))
-            throw new Exception(_localizer["TenantNotActive"]);
+            throw new UserMessageException(_localizer["TenantNotActive"]);
 
         var existingStatus = await _tenantMembershipRepository.GetStatusAsync(userId, tenantId);
         if (existingStatus == TenantMembershipStatus.Suspended)
-            throw new Exception(_localizer["TenantAccessSuspended"]);
+            throw new UserMessageException(_localizer["TenantAccessSuspended"]);
         if (existingStatus != null)
-            throw new Exception(_localizer["AlreadyTenantMember"]);
+            throw new UserMessageException(_localizer["AlreadyTenantMember"]);
 
         await _tenantMembershipRepository.CreateAsync(userId, tenantId, TenantMembershipStatus.Active);
 
-        var (userName, roles, mustChangePassword, preferredTheme, _) = await _userRepository.GetUserInfoAsync(userId);
+        var (userName, roles, mustChangePassword, preferredTheme, preferredLanguage, _) = await _userRepository.GetUserInfoAsync(userId);
         var profile = await _userRepository.GetProfileAsync(userId);
         var tenant = await _tenantRepository.GetTenantByIdAsync(tenantId);
-        return await MintTenantScopedTokenAsync(userId, profile.Email, userName, roles.Contains("SuperAdmin"), mustChangePassword, preferredTheme, tenantId, tenant?.Name);
+        return await MintTenantScopedTokenAsync(userId, profile.Email, userName, roles.Contains("SuperAdmin"), mustChangePassword, preferredTheme, preferredLanguage, tenantId, tenant?.Name);
     }
 
     public async Task<IList<TenantSummaryResult>> GetAvailableTenantsAsync(string userId)
     {
-        var (_, roles, _, _, _) = await _userRepository.GetUserInfoAsync(userId);
+        var (_, roles, _, _, _, _) = await _userRepository.GetUserInfoAsync(userId);
         if (roles.Contains("SuperAdmin"))
             return await _tenantRepository.GetActiveTenantSummariesAsync();
 
@@ -242,7 +243,7 @@ public class AuthService : IAuthService
     // left unresolved falls through to a tenant-less token carrying the candidate list, i.e.
     // today's picker flow — the safety valve that means nobody is ever fully locked out.
     private async Task<AuthResult> ResolveAndMintAsync(
-        string userId, string email, string userName, bool isSuperAdmin, bool mustChangePassword, string preferredTheme,
+        string userId, string email, string userName, bool isSuperAdmin, bool mustChangePassword, string preferredTheme, string preferredLanguage,
         int? personalDefaultTenantId)
     {
         var availableTenants = isSuperAdmin
@@ -252,7 +253,7 @@ public class AuthService : IAuthService
         if (availableTenants.Count == 1)
         {
             return await MintTenantScopedTokenAsync(
-                userId, email, userName, isSuperAdmin, mustChangePassword, preferredTheme,
+                userId, email, userName, isSuperAdmin, mustChangePassword, preferredTheme, preferredLanguage,
                 availableTenants[0].Id, availableTenants[0].Name);
         }
 
@@ -266,18 +267,18 @@ public class AuthService : IAuthService
             if (resolved != null)
             {
                 return await MintTenantScopedTokenAsync(
-                    userId, email, userName, isSuperAdmin, mustChangePassword, preferredTheme,
+                    userId, email, userName, isSuperAdmin, mustChangePassword, preferredTheme, preferredLanguage,
                     resolved.Id, resolved.Name);
             }
         }
 
         return await MintTenantScopedTokenAsync(
-            userId, email, userName, isSuperAdmin, mustChangePassword, preferredTheme,
+            userId, email, userName, isSuperAdmin, mustChangePassword, preferredTheme, preferredLanguage,
             null, null, availableTenants);
     }
 
     private async Task<AuthResult> MintTenantScopedTokenAsync(
-        string userId, string email, string userName, bool isSuperAdmin, bool mustChangePassword, string preferredTheme,
+        string userId, string email, string userName, bool isSuperAdmin, bool mustChangePassword, string preferredTheme, string preferredLanguage,
         int? tenantId, string? tenantName = null, IList<TenantSummaryResult>? availableTenants = null)
     {
         var roleNames = new List<string>();
@@ -306,6 +307,7 @@ public class AuthService : IAuthService
             Roles = roleNames,
             MustChangePassword = mustChangePassword,
             PreferredTheme = preferredTheme,
+            PreferredLanguage = preferredLanguage,
             TenantId = tenantId,
             TenantName = tenantName,
             AvailableTenants = availableTenants ?? new List<TenantSummaryResult>(),

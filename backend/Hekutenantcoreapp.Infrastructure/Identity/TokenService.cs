@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
 using Microsoft.AspNetCore.Identity;
@@ -27,7 +28,7 @@ public class TokenService : ITokenService
     public async Task<string> GenerateTokenAsync(GenerateTokenRequest request)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(
-            _configuration["Jwt:Key"] ?? throw new Exception(_localizer["JwtKeyNotConfigured"])));
+            _configuration["Jwt:Key"] ?? throw new UserMessageException(_localizer["JwtKeyNotConfigured"])));
 
         var claims = new List<Claim>
         {

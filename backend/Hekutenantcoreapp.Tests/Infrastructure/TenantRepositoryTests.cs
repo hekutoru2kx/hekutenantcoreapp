@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Resources;
 using Hekutenantcoreapp.Domain.Entities;
 using Hekutenantcoreapp.Domain.Enums;
@@ -96,7 +97,7 @@ public class TenantRepositoryTests
         await using var context = CreateContext(dbName);
         var repository = CreateRepository(context, exportMaxRows: 1);
 
-        await Assert.ThrowsAsync<Exception>(() => repository.GetAllTenantsAsync(null, null, null));
+        await Assert.ThrowsAsync<UserMessageException>(() => repository.GetAllTenantsAsync(null, null, null));
     }
 
     [Fact]

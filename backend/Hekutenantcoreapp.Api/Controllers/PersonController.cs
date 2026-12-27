@@ -80,7 +80,7 @@ public class PersonController : ControllerBase
         catch (Exception ex)
         {
             _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(PersonController)}", ex);
-            return BadRequest(ex.Message);
+            return BadRequest(this.UserMessage(ex));
         }
     }
 
@@ -113,7 +113,7 @@ public class PersonController : ControllerBase
         catch (Exception ex)
         {
             _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(PersonController)}", ex);
-            return BadRequest(ex.Message);
+            return BadRequest(this.UserMessage(ex));
         }
     }
 
@@ -140,7 +140,7 @@ public class PersonController : ControllerBase
         catch (Exception ex)
         {
             _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(PersonController)}", ex);
-            return BadRequest(ex.Message);
+            return BadRequest(this.UserMessage(ex));
         }
     }
 
@@ -156,7 +156,7 @@ public class PersonController : ControllerBase
         catch (Exception ex)
         {
             _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(PersonController)}", ex);
-            return BadRequest(ex.Message);
+            return BadRequest(this.UserMessage(ex));
         }
     }
 
@@ -172,7 +172,7 @@ public class PersonController : ControllerBase
         catch (Exception ex)
         {
             _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(PersonController)}", ex);
-            return BadRequest(ex.Message);
+            return BadRequest(this.UserMessage(ex));
         }
     }
 
@@ -188,7 +188,7 @@ public class PersonController : ControllerBase
         catch (Exception ex)
         {
             _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(PersonController)}", ex);
-            return BadRequest(ex.Message);
+            return BadRequest(this.UserMessage(ex));
         }
     }
 
@@ -204,7 +204,7 @@ public class PersonController : ControllerBase
         catch (Exception ex)
         {
             _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(PersonController)}", ex);
-            return BadRequest(ex.Message);
+            return BadRequest(this.UserMessage(ex));
         }
     }
 
@@ -220,7 +220,7 @@ public class PersonController : ControllerBase
         catch (Exception ex)
         {
             _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(PersonController)}", ex);
-            return BadRequest(ex.Message);
+            return BadRequest(this.UserMessage(ex));
         }
     }
 

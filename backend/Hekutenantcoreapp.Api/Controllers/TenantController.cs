@@ -73,7 +73,7 @@ public class TenantController : ControllerBase
         catch (Exception ex)
         {
             _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(TenantController)}", ex);
-            return BadRequest(ex.Message);
+            return BadRequest(this.UserMessage(ex));
         }
     }
 
@@ -98,7 +98,7 @@ public class TenantController : ControllerBase
         catch (Exception ex)
         {
             _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(TenantController)}", ex);
-            return BadRequest(ex.Message);
+            return BadRequest(this.UserMessage(ex));
         }
     }
 
@@ -114,7 +114,7 @@ public class TenantController : ControllerBase
         catch (Exception ex)
         {
             _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(TenantController)}", ex);
-            return BadRequest(ex.Message);
+            return BadRequest(this.UserMessage(ex));
         }
     }
 

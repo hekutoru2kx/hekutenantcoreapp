@@ -57,7 +57,7 @@ public class AppSettingsController : ControllerBase
         catch (Exception ex)
         {
             _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(AppSettingsController)}", ex);
-            return BadRequest(ex.Message);
+            return BadRequest(this.UserMessage(ex));
         }
     }
 }

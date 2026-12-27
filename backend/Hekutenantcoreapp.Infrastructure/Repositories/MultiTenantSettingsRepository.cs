@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
 using Hekutenantcoreapp.Domain.Models;
@@ -23,7 +24,7 @@ public class MultiTenantSettingsRepository : IMultiTenantSettingsRepository
     public async Task<MultiTenantSettingsResult> GetSettingsAsync()
     {
         var settings = await _context.MultiTenantSettings.Include(s => s.DefaultTenant).FirstOrDefaultAsync()
-            ?? throw new Exception(_localizer["MultiTenantSettingsNotFound"]);
+            ?? throw new UserMessageException(_localizer["MultiTenantSettingsNotFound"]);
 
         return MapToResult(settings);
     }
@@ -31,7 +32,7 @@ public class MultiTenantSettingsRepository : IMultiTenantSettingsRepository
     public async Task UpdateSettingsAsync(UpdateMultiTenantSettingsRequest request)
     {
         var settings = await _context.MultiTenantSettings.FirstOrDefaultAsync()
-            ?? throw new Exception(_localizer["MultiTenantSettingsNotFound"]);
+            ?? throw new UserMessageException(_localizer["MultiTenantSettingsNotFound"]);
 
         settings.DefaultTenantLoginEnabled = request.DefaultTenantLoginEnabled;
         settings.MultiTenantDisabled = request.MultiTenantDisabled;

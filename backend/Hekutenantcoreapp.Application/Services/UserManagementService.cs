@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
 using Hekutenantcoreapp.Domain.Models;
@@ -74,7 +75,7 @@ public class UserManagementService : IUserManagementService
         {
             var availableTenants = await _authService.GetAvailableTenantsAsync(userId);
             if (!availableTenants.Any(t => t.Id == tenantId.Value))
-                throw new Exception(_localizer["DefaultTenantNotAMembership"]);
+                throw new UserMessageException(_localizer["DefaultTenantNotAMembership"]);
         }
 
         await _repository.SetDefaultTenantAsync(userId, tenantId);

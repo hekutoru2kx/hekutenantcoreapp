@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
 using Hekutenantcoreapp.Domain.Entities;
@@ -51,7 +52,7 @@ public class TenantRepository : ITenantRepository
 
         var totalCount = await tenantsQuery.CountAsync();
         if (!_exportSettings.IsUnlimited && totalCount > _exportSettings.MaxRows)
-            throw new Exception(_localizer["ExportTooLarge", _exportSettings.MaxRows!.Value]);
+            throw new UserMessageException(_localizer["ExportTooLarge", _exportSettings.MaxRows!.Value]);
 
         var tenants = await tenantsQuery
             .Include(t => t.Country)
@@ -104,7 +105,7 @@ public class TenantRepository : ITenantRepository
     public async Task UpdateTenantAsync(int tenantId, UpsertTenantRequest request)
     {
         var tenant = await _context.Tenants.FindAsync(tenantId)
-            ?? throw new Exception(_localizer["TenantNotFound"]);
+            ?? throw new UserMessageException(_localizer["TenantNotFound"]);
 
         UpdateFromRequest(tenant, request);
         await _context.SaveChangesAsync();

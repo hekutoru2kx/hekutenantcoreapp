@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Services;
 using Hekutenantcoreapp.Domain.Interfaces;
@@ -58,26 +59,26 @@ public class AuthServiceTests
     public async Task SelectTenantAsync_Throws_For_NonMember_NonSuperAdmin()
     {
         _userRepository.Setup(r => r.GetUserInfoAsync("user-1"))
-            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", (int?)null));
+            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", "es", (int?)null));
         _tenantMembershipRepository.Setup(r => r.GetStatusAsync("user-1", 5))
             .ReturnsAsync((Hekutenantcoreapp.Domain.Enums.TenantMembershipStatus?)null);
 
         var service = CreateService();
 
-        await Assert.ThrowsAsync<Exception>(() => service.SelectTenantAsync("user-1", 5));
+        await Assert.ThrowsAsync<UserMessageException>(() => service.SelectTenantAsync("user-1", 5));
     }
 
     [Fact]
     public async Task SelectTenantAsync_Throws_TenantAccessSuspended_When_Membership_Is_Suspended()
     {
         _userRepository.Setup(r => r.GetUserInfoAsync("user-1"))
-            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", (int?)null));
+            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", "es", (int?)null));
         _tenantMembershipRepository.Setup(r => r.GetStatusAsync("user-1", 5))
             .ReturnsAsync(Hekutenantcoreapp.Domain.Enums.TenantMembershipStatus.Suspended);
 
         var service = CreateService();
 
-        var ex = await Assert.ThrowsAsync<Exception>(() => service.SelectTenantAsync("user-1", 5));
+        var ex = await Assert.ThrowsAsync<UserMessageException>(() => service.SelectTenantAsync("user-1", 5));
         Assert.Equal("TenantAccessSuspended", ex.Message);
         _tenantMembershipRepository.Verify(r => r.ActivateAsync(It.IsAny<string>(), It.IsAny<int>()), Times.Never);
     }
@@ -91,7 +92,7 @@ public class AuthServiceTests
 
         var service = CreateService();
 
-        var ex = await Assert.ThrowsAsync<Exception>(() => service.JoinTenantAsPatientAsync("user-1", 5));
+        var ex = await Assert.ThrowsAsync<UserMessageException>(() => service.JoinTenantAsPatientAsync("user-1", 5));
         Assert.Equal("TenantAccessSuspended", ex.Message);
         _tenantMembershipRepository.Verify(r => r.CreateAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<Hekutenantcoreapp.Domain.Enums.TenantMembershipStatus>()), Times.Never);
     }
@@ -105,7 +106,7 @@ public class AuthServiceTests
 
         var service = CreateService();
 
-        var ex = await Assert.ThrowsAsync<Exception>(() => service.JoinTenantAsPatientAsync("user-1", 5));
+        var ex = await Assert.ThrowsAsync<UserMessageException>(() => service.JoinTenantAsPatientAsync("user-1", 5));
         Assert.Equal("AlreadyTenantMember", ex.Message);
     }
 
@@ -113,7 +114,7 @@ public class AuthServiceTests
     public async Task SelectTenantAsync_SuperAdmin_Can_Select_Tenant_With_No_Membership()
     {
         _userRepository.Setup(r => r.GetUserInfoAsync("super-1"))
-            .ReturnsAsync(("super", (IList<string>)new List<string> { "SuperAdmin" }, false, "azure", (int?)null));
+            .ReturnsAsync(("super", (IList<string>)new List<string> { "SuperAdmin" }, false, "azure", "es", (int?)null));
         _userRepository.Setup(r => r.GetProfileAsync("super-1"))
             .ReturnsAsync(new UserProfileResult
             {
@@ -143,7 +144,7 @@ public class AuthServiceTests
     {
         _userRepository.Setup(r => r.ValidateUserAsync("a@x.com", "pw")).ReturnsAsync("user-1");
         _userRepository.Setup(r => r.GetUserInfoAsync("user-1"))
-            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", (int?)null));
+            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", "es", (int?)null));
         _tenantMembershipRepository.Setup(r => r.GetMembershipTenantsForUserAsync("user-1"))
             .ReturnsAsync(new List<TenantSummaryResult> { new() { Id = 9, Name = "Only Clinic" } });
         _userTenantRoleRepository.Setup(r => r.GetRoleNamesAsync("user-1", 9))
@@ -162,7 +163,7 @@ public class AuthServiceTests
     {
         _userRepository.Setup(r => r.ValidateUserAsync("a@x.com", "pw")).ReturnsAsync("user-1");
         _userRepository.Setup(r => r.GetUserInfoAsync("user-1"))
-            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", (int?)null));
+            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", "es", (int?)null));
         _tenantMembershipRepository.Setup(r => r.GetMembershipTenantsForUserAsync("user-1"))
             .ReturnsAsync(new List<TenantSummaryResult>
             {
@@ -182,7 +183,7 @@ public class AuthServiceTests
     {
         _userRepository.Setup(r => r.ValidateUserAsync("a@x.com", "pw")).ReturnsAsync("user-1");
         _userRepository.Setup(r => r.GetUserInfoAsync("user-1"))
-            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", (int?)10));
+            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", "es", (int?)10));
         _tenantMembershipRepository.Setup(r => r.GetMembershipTenantsForUserAsync("user-1"))
             .ReturnsAsync(new List<TenantSummaryResult>
             {
@@ -208,7 +209,7 @@ public class AuthServiceTests
         // Personal default (99) points at a tenant the user is no longer a member of (e.g. it
         // was deactivated or membership was revoked) — availableTenants doesn't include it.
         _userRepository.Setup(r => r.GetUserInfoAsync("user-1"))
-            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", (int?)99));
+            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", "es", (int?)99));
         _tenantMembershipRepository.Setup(r => r.GetMembershipTenantsForUserAsync("user-1"))
             .ReturnsAsync(new List<TenantSummaryResult>
             {
@@ -232,7 +233,7 @@ public class AuthServiceTests
     {
         _userRepository.Setup(r => r.ValidateUserAsync("a@x.com", "pw")).ReturnsAsync("user-1");
         _userRepository.Setup(r => r.GetUserInfoAsync("user-1"))
-            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", (int?)null));
+            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", "es", (int?)null));
         _tenantMembershipRepository.Setup(r => r.GetMembershipTenantsForUserAsync("user-1"))
             .ReturnsAsync(new List<TenantSummaryResult>
             {
@@ -256,7 +257,7 @@ public class AuthServiceTests
     {
         _userRepository.Setup(r => r.ValidateUserAsync("a@x.com", "pw")).ReturnsAsync("user-1");
         _userRepository.Setup(r => r.GetUserInfoAsync("user-1"))
-            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", (int?)null));
+            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", "es", (int?)null));
         _tenantMembershipRepository.Setup(r => r.GetMembershipTenantsForUserAsync("user-1"))
             .ReturnsAsync(new List<TenantSummaryResult>
             {
@@ -284,7 +285,7 @@ public class AuthServiceTests
         _tenantRepository.Setup(r => r.GetTenantByIdAsync(42)).ReturnsAsync(new TenantResult { Id = 42, Name = "Default Clinic" });
         _userRepository.Setup(r => r.CreateUserAsync(It.IsAny<CreateUserRequest>())).ReturnsAsync("user-1");
         _userRepository.Setup(r => r.GetUserInfoAsync("user-1"))
-            .ReturnsAsync(("newuser", (IList<string>)new List<string>(), false, "azure", (int?)null));
+            .ReturnsAsync(("newuser", (IList<string>)new List<string>(), false, "azure", "es", (int?)null));
         _userTenantRoleRepository.Setup(r => r.GetRoleNamesAsync("user-1", 42))
             .ReturnsAsync(new List<string>());
 

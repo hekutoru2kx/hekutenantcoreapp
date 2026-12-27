@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Hekutenantcoreapp.Domain\Hekutenantcoreapp.Domain.csproj" />
+    <ProjectReference Include="..\Hekutenantcoreapp.Api\Hekutenantcoreapp.Api.csproj" />
     <ProjectReference Include="..\Hekutenantcoreapp.Application\Hekutenantcoreapp.Application.csproj" />
     <ProjectReference Include="..\Hekutenantcoreapp.Infrastructure\Hekutenantcoreapp.Infrastructure.csproj" />
   </ItemGroup>

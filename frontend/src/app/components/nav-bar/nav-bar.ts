@@ -39,7 +39,7 @@ export class NavBar {
 
   toggleLanguage(): void {
     const next = this.transloco.getActiveLang() === 'es' ? 'en' : 'es';
-    this.transloco.setActiveLang(next);
+    this.auth.setLanguage(next);
   }
 
   logout(): void {

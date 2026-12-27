@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
 using Hekutenantcoreapp.Domain.Enums;
@@ -27,7 +28,7 @@ public class LoggingSettingsRepository : ILoggingSettingsRepository
     {
         var categories = await _context.LoggingCategorySettings.OrderBy(c => c.Category).ToListAsync();
         var retention = await _context.LoggingRetentionSettings.FirstOrDefaultAsync()
-            ?? throw new Exception(_localizer["LoggingSettingsNotFound"]);
+            ?? throw new UserMessageException(_localizer["LoggingSettingsNotFound"]);
 
         return new LoggingSettingsResult
         {
@@ -44,7 +45,7 @@ public class LoggingSettingsRepository : ILoggingSettingsRepository
     {
         var categories = await _context.LoggingCategorySettings.ToListAsync();
         var retention = await _context.LoggingRetentionSettings.FirstOrDefaultAsync()
-            ?? throw new Exception(_localizer["LoggingSettingsNotFound"]);
+            ?? throw new UserMessageException(_localizer["LoggingSettingsNotFound"]);
 
         foreach (var update in request.Categories)
         {

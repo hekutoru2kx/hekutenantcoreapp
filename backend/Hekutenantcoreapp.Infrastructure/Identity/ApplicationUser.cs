@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Constants;
 using Microsoft.AspNetCore.Identity;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -6,7 +7,7 @@ namespace Hekutenantcoreapp.Infrastructure.Identity;
 public class ApplicationUser : IdentityUser
 {
     [Column("preferred_language")]
-    public string PreferredLanguage { get; set; } = "en";
+    public string PreferredLanguage { get; set; } = SupportedLanguages.Default;
 
     [Column("is_active")]
     public bool IsActive { get; set; } = true;

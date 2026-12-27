@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
 using Hekutenantcoreapp.Domain.Interfaces;
@@ -28,10 +29,10 @@ public class MultiTenantSettingsService : IMultiTenantSettingsService
         if (request.DefaultTenantLoginEnabled || request.MultiTenantDisabled)
         {
             if (!request.DefaultTenantId.HasValue)
-                throw new Exception(_localizer["DefaultTenantRequiredForFlag"]);
+                throw new UserMessageException(_localizer["DefaultTenantRequiredForFlag"]);
 
             if (!await _tenantRepository.IsActiveTenantAsync(request.DefaultTenantId.Value))
-                throw new Exception(_localizer["DefaultTenantMustBeActive"]);
+                throw new UserMessageException(_localizer["DefaultTenantMustBeActive"]);
         }
 
         await _repository.UpdateSettingsAsync(request);

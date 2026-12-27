@@ -6,7 +6,7 @@ using System.Globalization;
 namespace Hekutenantcoreapp.Api.Middleware;
 
 // Fallback only: the frontend sends the language currently on screen as Accept-Language, and that
-// must win, or a Spanish screen shows English messages (accounts start with "en" as preference).
+// must win: the person may have just switched it with the navbar button.
 // The saved preference applies to requests that name no supported language.
 public class UserLanguageMiddleware
 {

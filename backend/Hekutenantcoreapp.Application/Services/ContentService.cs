@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
 using Hekutenantcoreapp.Domain.Constants;
@@ -89,9 +90,9 @@ public class ContentService : IContentService
         await using var buffered = new MemoryStream();
         await fileStream.CopyToAsync(buffered);
         if (buffered.Length == 0)
-            throw new Exception(_localizer["ContentFileEmpty"]);
+            throw new UserMessageException(_localizer["ContentFileEmpty"]);
         if (buffered.Length > maxBytes)
-            throw new Exception(_localizer["ContentFileTooLarge"]);
+            throw new UserMessageException(_localizer["ContentFileTooLarge"]);
 
         // Load-and-catch rather than a DetectFormatAsync() null-check: ImageSharp 3.x throws
         // UnknownImageFormatException for data it can't identify instead of returning null, so
@@ -104,13 +105,13 @@ public class ContentService : IContentService
         }
         catch (ImageFormatException)
         {
-            throw new Exception(_localizer["ContentFileTypeNotAllowed"]);
+            throw new UserMessageException(_localizer["ContentFileTypeNotAllowed"]);
         }
         using var _ = image;
 
         var detectedFormat = image.Metadata.DecodedImageFormat;
         if (detectedFormat == null || !allowedTypes.Contains(detectedFormat.DefaultMimeType, StringComparer.OrdinalIgnoreCase))
-            throw new Exception(_localizer["ContentFileTypeNotAllowed"]);
+            throw new UserMessageException(_localizer["ContentFileTypeNotAllowed"]);
         var contentType = detectedFormat.DefaultMimeType;
 
         var maxDimension = slot == ContentSlots.ProfilePicture
@@ -168,9 +169,9 @@ public class ContentService : IContentService
     public async Task<(Stream Stream, string ContentType, string FileName, string ETag)> OpenFileAsync(int id)
     {
         var item = await _repository.GetByIdAsync(id)
-            ?? throw new Exception(_localizer["ContentNotFound"]);
+            ?? throw new UserMessageException(_localizer["ContentNotFound"]);
         if (item.StoredFile == null)
-            throw new Exception(_localizer["ContentHasNoFile"]);
+            throw new UserMessageException(_localizer["ContentHasNoFile"]);
 
         var stream = await _storage.OpenReadAsync(item.StoredFile.Container, item.StoredFile.BlobName);
         return (stream, item.StoredFile.ContentType, item.StoredFile.OriginalFileName, item.StoredFile.Sha256);

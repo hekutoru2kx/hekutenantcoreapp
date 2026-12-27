@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
 using Hekutenantcoreapp.Domain.Entities;
@@ -56,7 +57,7 @@ public class PersonRepository : IPersonRepository
 
         var totalCount = await personsQuery.CountAsync();
         if (!_exportSettings.IsUnlimited && totalCount > _exportSettings.MaxRows)
-            throw new Exception(_localizer["ExportTooLarge", _exportSettings.MaxRows!.Value]);
+            throw new UserMessageException(_localizer["ExportTooLarge", _exportSettings.MaxRows!.Value]);
 
         var persons = await personsQuery
             .Include(p => p.Country)
@@ -147,11 +148,11 @@ public class PersonRepository : IPersonRepository
     public async Task LinkUserAsync(int personId, string userId)
     {
         var person = await _context.Persons.FindAsync(personId)
-            ?? throw new Exception(_localizer["PersonNotFound"]);
+            ?? throw new UserMessageException(_localizer["PersonNotFound"]);
 
         var alreadyLinked = await _context.Persons.AnyAsync(p => p.UserId == userId && p.Id != personId);
         if (alreadyLinked)
-            throw new Exception(_localizer["PersonAlreadyLinkedToAnotherAccount"]);
+            throw new UserMessageException(_localizer["PersonAlreadyLinkedToAnotherAccount"]);
 
         person.UserId = userId;
         await _context.SaveChangesAsync();
@@ -160,7 +161,7 @@ public class PersonRepository : IPersonRepository
     public async Task UnlinkUserAsync(int personId)
     {
         var person = await _context.Persons.FindAsync(personId)
-            ?? throw new Exception(_localizer["PersonNotFound"]);
+            ?? throw new UserMessageException(_localizer["PersonNotFound"]);
 
         person.UserId = null;
         await _context.SaveChangesAsync();
@@ -177,7 +178,7 @@ public class PersonRepository : IPersonRepository
     public async Task UpdatePersonAsync(int personId, UpsertPersonRequest request)
     {
         var person = await _context.Persons.FindAsync(personId)
-            ?? throw new Exception(_localizer["PersonNotFound"]);
+            ?? throw new UserMessageException(_localizer["PersonNotFound"]);
 
         UpdateFromRequest(person, request);
         await _context.SaveChangesAsync();

@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Domain.Entities;
 using Hekutenantcoreapp.Domain.Models;
 using Hekutenantcoreapp.Infrastructure.Data;
@@ -128,6 +129,6 @@ public class EmployeeRepositoryTests
         await using var context = CreateContext(dbName, tenantId: 1);
         var repository = CreateRepository(context, exportMaxRows: 1);
 
-        await Assert.ThrowsAsync<Exception>(() => repository.GetAllEmployeesAsync(null, null, null));
+        await Assert.ThrowsAsync<UserMessageException>(() => repository.GetAllEmployeesAsync(null, null, null));
     }
 }

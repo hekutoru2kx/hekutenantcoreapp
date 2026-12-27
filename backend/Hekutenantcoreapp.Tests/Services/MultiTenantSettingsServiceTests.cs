@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Services;
 using Hekutenantcoreapp.Domain.Interfaces;
@@ -28,7 +29,7 @@ public class MultiTenantSettingsServiceTests
     {
         var service = CreateService();
 
-        var ex = await Assert.ThrowsAsync<Exception>(() => service.UpdateSettingsAsync(new UpdateMultiTenantSettingsRequest
+        var ex = await Assert.ThrowsAsync<UserMessageException>(() => service.UpdateSettingsAsync(new UpdateMultiTenantSettingsRequest
         {
             DefaultTenantLoginEnabled = true,
             DefaultTenantId = null
@@ -43,7 +44,7 @@ public class MultiTenantSettingsServiceTests
     {
         var service = CreateService();
 
-        var ex = await Assert.ThrowsAsync<Exception>(() => service.UpdateSettingsAsync(new UpdateMultiTenantSettingsRequest
+        var ex = await Assert.ThrowsAsync<UserMessageException>(() => service.UpdateSettingsAsync(new UpdateMultiTenantSettingsRequest
         {
             MultiTenantDisabled = true,
             DefaultTenantId = null
@@ -58,7 +59,7 @@ public class MultiTenantSettingsServiceTests
         _tenantRepository.Setup(r => r.IsActiveTenantAsync(5)).ReturnsAsync(false);
         var service = CreateService();
 
-        var ex = await Assert.ThrowsAsync<Exception>(() => service.UpdateSettingsAsync(new UpdateMultiTenantSettingsRequest
+        var ex = await Assert.ThrowsAsync<UserMessageException>(() => service.UpdateSettingsAsync(new UpdateMultiTenantSettingsRequest
         {
             DefaultTenantLoginEnabled = true,
             DefaultTenantId = 5

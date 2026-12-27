@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
 using Hekutenantcoreapp.Domain.Interfaces;
@@ -58,10 +59,10 @@ public class PersonService : IPersonService
     private async Task<PersonResult> GetLinkedPersonAsync(int personId)
     {
         var person = await _repository.GetPersonByIdAsync(personId)
-            ?? throw new Exception(_localizer["PersonNotFound"]);
+            ?? throw new UserMessageException(_localizer["PersonNotFound"]);
 
         if (string.IsNullOrEmpty(person.UserId))
-            throw new Exception(_localizer["PersonNotLinkedToUser"]);
+            throw new UserMessageException(_localizer["PersonNotLinkedToUser"]);
 
         return person;
     }

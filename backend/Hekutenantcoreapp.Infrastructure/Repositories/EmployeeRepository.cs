@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
 using Hekutenantcoreapp.Domain.Entities;
@@ -54,7 +55,7 @@ public class EmployeeRepository : IEmployeeRepository
 
         var totalCount = await employeesQuery.CountAsync();
         if (!_exportSettings.IsUnlimited && totalCount > _exportSettings.MaxRows)
-            throw new Exception(_localizer["ExportTooLarge", _exportSettings.MaxRows!.Value]);
+            throw new UserMessageException(_localizer["ExportTooLarge", _exportSettings.MaxRows!.Value]);
 
         var employees = await employeesQuery.ToListAsync();
 
@@ -118,7 +119,7 @@ public class EmployeeRepository : IEmployeeRepository
     public async Task UpdateEmployeeAsync(int employeeId, UpsertEmployeeRequest request)
     {
         var employee = await _context.Employees.FindAsync(employeeId)
-            ?? throw new Exception(_localizer["EmployeeNotFound"]);
+            ?? throw new UserMessageException(_localizer["EmployeeNotFound"]);
 
         employee.JobTitle = request.JobTitle;
         employee.HireDate = request.HireDate;
@@ -130,7 +131,7 @@ public class EmployeeRepository : IEmployeeRepository
     public async Task ActivateAsync(int employeeId)
     {
         var employee = await _context.Employees.FindAsync(employeeId)
-            ?? throw new Exception(_localizer["EmployeeNotFound"]);
+            ?? throw new UserMessageException(_localizer["EmployeeNotFound"]);
 
         employee.IsActive = true;
         await _context.SaveChangesAsync();
@@ -139,7 +140,7 @@ public class EmployeeRepository : IEmployeeRepository
     public async Task DeactivateAsync(int employeeId)
     {
         var employee = await _context.Employees.FindAsync(employeeId)
-            ?? throw new Exception(_localizer["EmployeeNotFound"]);
+            ?? throw new UserMessageException(_localizer["EmployeeNotFound"]);
 
         employee.IsActive = false;
         await _context.SaveChangesAsync();

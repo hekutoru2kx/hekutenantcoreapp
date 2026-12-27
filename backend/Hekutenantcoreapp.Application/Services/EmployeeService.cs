@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Domain.Enums;
 using Hekutenantcoreapp.Domain.Interfaces;
@@ -72,7 +73,7 @@ public class EmployeeService : IEmployeeService
     public async Task<EmployeeResult> InviteEmployeeAsync(InviteEmployeeRequest request)
     {
         if (string.Equals(request.RoleName, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
-            throw new Exception(_localizer["SuperAdminNotTenantAssignable"]);
+            throw new UserMessageException(_localizer["SuperAdminNotTenantAssignable"]);
 
         var existingUserId = await _userRepository.FindUserIdByEmailAsync(request.Email);
         string userId;
@@ -95,7 +96,7 @@ public class EmployeeService : IEmployeeService
         }
 
         if (await _employeeRepository.ExistsForUserAsync(userId))
-            throw new Exception(_localizer["EmployeeAlreadyExists"]);
+            throw new UserMessageException(_localizer["EmployeeAlreadyExists"]);
 
         var employee = await _employeeRepository.CreateAsync(userId, request);
 
@@ -125,7 +126,7 @@ public class EmployeeService : IEmployeeService
     public async Task<IList<RoleAssignmentResult>> GetRoleAssignmentsAsync(int employeeId)
     {
         var employee = await _employeeRepository.GetEmployeeByIdAsync(employeeId)
-            ?? throw new Exception(_localizer["EmployeeNotFound"]);
+            ?? throw new UserMessageException(_localizer["EmployeeNotFound"]);
 
         return await _userTenantRoleRepository.GetRoleAssignmentsAsync(employee.UserId, employee.TenantId);
     }
@@ -133,10 +134,10 @@ public class EmployeeService : IEmployeeService
     public async Task AssignRolesAsync(int employeeId, IList<RoleAssignmentRequest> assignments)
     {
         if (assignments.Any(a => string.Equals(a.RoleName, "SuperAdmin", StringComparison.OrdinalIgnoreCase)))
-            throw new Exception(_localizer["SuperAdminNotTenantAssignable"]);
+            throw new UserMessageException(_localizer["SuperAdminNotTenantAssignable"]);
 
         var employee = await _employeeRepository.GetEmployeeByIdAsync(employeeId)
-            ?? throw new Exception(_localizer["EmployeeNotFound"]);
+            ?? throw new UserMessageException(_localizer["EmployeeNotFound"]);
 
         await _userTenantRoleRepository.AssignRolesAsync(employee.UserId, employee.TenantId, assignments);
     }
@@ -158,7 +159,7 @@ public class EmployeeService : IEmployeeService
     public async Task DeactivateAsync(int employeeId)
     {
         var employee = await _employeeRepository.GetEmployeeByIdAsync(employeeId)
-            ?? throw new Exception(_localizer["EmployeeNotFound"]);
+            ?? throw new UserMessageException(_localizer["EmployeeNotFound"]);
 
         await _employeeRepository.DeactivateAsync(employeeId);
         await _userTenantRoleRepository.RevokeAllAsync(employee.UserId, employee.TenantId);

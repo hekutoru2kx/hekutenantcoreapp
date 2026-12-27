@@ -9,7 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatExpansionModule } from '@angular/material/expansion';
-import { TranslocoModule } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { SystemLogsManagement, SystemLogEntry } from '../../../services/system-logs-management';
 
 const CATEGORIES = ['Http', 'Database', 'Security', 'Integration', 'Business', 'System'];
@@ -34,6 +34,7 @@ const LEVELS = ['Trace', 'Debug', 'Information', 'Warning', 'Error', 'Critical']
   styleUrl: './system-logs.scss',
 })
 export class SystemLogsPage implements OnInit {
+  private transloco = inject(TranslocoService);
   private service = inject(SystemLogsManagement);
   private fb = inject(FormBuilder);
 
@@ -91,7 +92,7 @@ export class SystemLogsPage implements OnInit {
         this.loading.set(false);
       },
       error: (err) => {
-        this.errorMessage.set(err.error ?? 'Failed to load logs');
+        this.errorMessage.set(err.error || this.transloco.translate('common.loadError'));
         this.loading.set(false);
       }
     });

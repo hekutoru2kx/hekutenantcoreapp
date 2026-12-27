@@ -1,5 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { take } from 'rxjs';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -95,10 +97,15 @@ export class Profile implements OnInit {
   form = this.fb.group({
     userName: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
-    preferredLanguage: ['en', Validators.required],
+    preferredLanguage: ['es', Validators.required],
     preferredTheme: ['azure', Validators.required],
     defaultTenantId: [null as number | null]
   });
+
+  // The navbar button also changes and saves the language. Without this, saving the form afterwards
+  // would put the old one back.
+  private followScreenLanguage = this.transloco.langChanges$.pipe(takeUntilDestroyed())
+    .subscribe(language => this.form.controls.preferredLanguage.setValue(language));
 
   ngOnInit(): void {
     // Load user preferences
@@ -168,14 +175,11 @@ export class Profile implements OnInit {
       { userName, email, preferredLanguage, preferredTheme, defaultTenantId }
     ).subscribe({
       next: () => {
-        const current = this.auth.currentUser();
-        if (current) {
-          const updated = { ...current, userName: userName!, email: email! };
-          this.auth.currentUser.set(updated);
-          localStorage.setItem('hekutenantcoreapp_user', JSON.stringify(updated));
-        }
+        this.auth.updateCurrentUser({ userName: userName!, email: email!, preferredLanguage: preferredLanguage! });
         this.theme.setColorTheme(preferredTheme as any);
-        this.successMessage.set(this.transloco.translate('profile.updateSuccess'));
+        // In the language just chosen, which may still have to be loaded.
+        this.transloco.selectTranslate('profile.updateSuccess', {}, preferredLanguage!).pipe(take(1))
+          .subscribe(message => this.successMessage.set(message));
         this.errorMessage.set('');
       },
       error: (err) => {

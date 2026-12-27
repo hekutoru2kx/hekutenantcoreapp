@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Resources;
 using Hekutenantcoreapp.Domain.Models;
 using Hekutenantcoreapp.Infrastructure.Data;
@@ -102,6 +103,6 @@ public class UserManagementRepositoryTests
         await using var context = CreateContext(dbName);
         var repository = CreateRepository(context, exportMaxRows: 1);
 
-        await Assert.ThrowsAsync<Exception>(() => repository.GetAllUsersAsync(null, null, null, null, null));
+        await Assert.ThrowsAsync<UserMessageException>(() => repository.GetAllUsersAsync(null, null, null, null, null));
     }
 }

@@ -31,7 +31,7 @@ public class SaveErrorInterceptorTests
 
         var result = await Fail(original, language);
 
-        Assert.Equal(expected, Assert.IsType<DbUpdateException>(result).Message);
+        Assert.Equal(expected, Assert.IsType<SaveFailedException>(result).Message);
         Assert.Same(original, result!.InnerException);
     }
 

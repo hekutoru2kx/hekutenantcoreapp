@@ -39,7 +39,22 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           });
         }
       }
-      return throwError(() => error);
+      return throwError(() => withReadableBody(error));
     })
   );
 };
+
+// Screens show `err.error || <translated fallback>`. Only text the API wrote for the user may get
+// there: a network failure, an unreadable response or validation details are objects, and a proxy
+// or hosting error is an HTML page. Those become null, so the fallback is shown.
+function withReadableBody(error: HttpErrorResponse): HttpErrorResponse {
+  if (typeof error.error === 'string' && !error.error.trimStart().startsWith('<')) return error;
+
+  return new HttpErrorResponse({
+    error: null,
+    headers: error.headers,
+    status: error.status,
+    statusText: error.statusText,
+    url: error.url ?? undefined,
+  });
+}

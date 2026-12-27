@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using System.Text;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
@@ -66,7 +67,7 @@ public class ContentServiceUploadTests
         var service = CreateService();
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("definitely not an image"));
 
-        var ex = await Assert.ThrowsAsync<Exception>(() => Upload(service, stream, "notes.png"));
+        var ex = await Assert.ThrowsAsync<UserMessageException>(() => Upload(service, stream, "notes.png"));
 
         Assert.Equal(NotAllowedKey, ex.Message);
         _storage.Verify(s => s.SaveAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -78,7 +79,7 @@ public class ContentServiceUploadTests
         var service = CreateService();
         using var stream = new MemoryStream(Encoding.ASCII.GetBytes("%PDF-1.4\n%âã\n1 0 obj\n<<>>\nendobj\n"));
 
-        var ex = await Assert.ThrowsAsync<Exception>(() => Upload(service, stream, "doc.pdf"));
+        var ex = await Assert.ThrowsAsync<UserMessageException>(() => Upload(service, stream, "doc.pdf"));
 
         Assert.Equal(NotAllowedKey, ex.Message);
     }
@@ -89,7 +90,7 @@ public class ContentServiceUploadTests
         var service = CreateService(allowedTypes: "image/jpeg");
         using var stream = PngStream();
 
-        var ex = await Assert.ThrowsAsync<Exception>(() => Upload(service, stream, "avatar.png"));
+        var ex = await Assert.ThrowsAsync<UserMessageException>(() => Upload(service, stream, "avatar.png"));
 
         Assert.Equal(NotAllowedKey, ex.Message);
     }

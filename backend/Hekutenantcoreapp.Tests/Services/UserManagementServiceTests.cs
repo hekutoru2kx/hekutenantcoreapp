@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Services;
 using Hekutenantcoreapp.Domain.Interfaces;
@@ -34,7 +35,7 @@ public class UserManagementServiceTests
 
         var service = CreateService();
 
-        var ex = await Assert.ThrowsAsync<Exception>(() => service.SetDefaultTenantAsync("user-1", 99));
+        var ex = await Assert.ThrowsAsync<UserMessageException>(() => service.SetDefaultTenantAsync("user-1", 99));
 
         Assert.Equal("DefaultTenantNotAMembership", ex.Message);
         _repository.Verify(r => r.SetDefaultTenantAsync(It.IsAny<string>(), It.IsAny<int?>()), Times.Never);

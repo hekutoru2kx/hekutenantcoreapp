@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Exceptions;
 using Google.Apis.Auth;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
@@ -22,7 +23,7 @@ public class GoogleTokenValidator : IGoogleTokenValidator
     {
         var clientId = _configuration["GoogleAuth:ClientId"];
         if (string.IsNullOrWhiteSpace(clientId))
-            throw new Exception(_localizer["GoogleAuthNotConfigured"]);
+            throw new UserMessageException(_localizer["GoogleAuthNotConfigured"]);
 
         GoogleJsonWebSignature.Payload payload;
         try
@@ -34,7 +35,7 @@ public class GoogleTokenValidator : IGoogleTokenValidator
         }
         catch (InvalidJwtException)
         {
-            throw new Exception(_localizer["InvalidGoogleToken"]);
+            throw new UserMessageException(_localizer["InvalidGoogleToken"]);
         }
 
         return new GoogleUserInfo

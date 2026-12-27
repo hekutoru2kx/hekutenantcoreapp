@@ -10,7 +10,7 @@ public interface IUserRepository
     Task<bool> IsEmailConfirmedAsync(string userId);
     Task<string> GenerateEmailConfirmationTokenAsync(string userId);
     Task<bool> ConfirmEmailAsync(string userId, string token);
-    Task<(string UserName, IList<string> Roles, bool MustChangePassword, string PreferredTheme, int? DefaultTenantId)> GetUserInfoAsync(string userId);
+    Task<(string UserName, IList<string> Roles, bool MustChangePassword, string PreferredTheme, string PreferredLanguage, int? DefaultTenantId)> GetUserInfoAsync(string userId);
     Task UpdateLanguageAsync(string userId, string language);
     Task UpdateProfileAsync(UpdateProfileRequest request);
     Task AssignRoleAsync(string email, string role);
