@@ -196,4 +196,10 @@
   <data name="ContentFileTypeNotAllowed" xml:space="preserve">
     <value>Este tipo de archivo no está permitido</value>
   </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>No se pudieron guardar los datos. Revisa la información e inténtalo de nuevo.</value>
+  </data>
+  <data name="SaveFailedDuplicate" xml:space="preserve">
+    <value>Ya existe un registro con esos datos.</value>
+  </data>
 </root>

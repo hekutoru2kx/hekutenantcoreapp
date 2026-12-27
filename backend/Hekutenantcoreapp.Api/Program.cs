@@ -95,6 +95,7 @@ builder.Services.AddDbContext<HekutenantcoreappDbContext>((serviceProvider, opti
     options.AddInterceptors(new QueryLoggingInterceptor(
         serviceProvider.GetRequiredService<ICategoryLogger>(),
         serviceProvider.GetRequiredService<IHostEnvironment>()));
+    options.AddInterceptors(ActivatorUtilities.CreateInstance<SaveErrorInterceptor>(serviceProvider));
 });
 
 // Identity
