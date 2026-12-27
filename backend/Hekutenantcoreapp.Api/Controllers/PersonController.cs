@@ -26,7 +26,10 @@ public class PersonController : ControllerBase
         _categoryLogger = categoryLogger;
     }
 
+    // Every read exposes personal data, so it needs Persons.Read, not just a signed-in user.
+    // Self-service profile reads go through UserController instead.
     [HttpGet]
+    [Authorize(Policy = nameof(PersonsPermission) + "." + nameof(PersonsPermission.Read))]
     public async Task<IActionResult> GetPersons(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 25,
@@ -82,6 +85,7 @@ public class PersonController : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [Authorize(Policy = nameof(PersonsPermission) + "." + nameof(PersonsPermission.Read))]
     public async Task<IActionResult> GetPerson(int id)
     {
         var person = await _personService.GetPersonByIdAsync(id);
