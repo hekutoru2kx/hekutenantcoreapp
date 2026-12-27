@@ -30,12 +30,22 @@ public class HttpRequestLoggingMiddleware
         finally
         {
             stopwatch.Stop();
-            var level = context.Response.StatusCode >= 500 ? LogLevel.Error
-                : context.Response.StatusCode >= 400 ? LogLevel.Warning
-                : LogLevel.Information;
 
-            categoryLogger.Log(LogCategory.Http, level,
-                $"{context.Request.Method} {context.Request.Path} responded {context.Response.StatusCode} in {stopwatch.ElapsedMilliseconds}ms");
+            // Health probes hit /health about once a minute per instance; logging every healthy
+            // probe would bury real traffic. An unhealthy probe (503) is still logged below.
+            if (!IsHealthyProbe(context))
+            {
+                var level = context.Response.StatusCode >= 500 ? LogLevel.Error
+                    : context.Response.StatusCode >= 400 ? LogLevel.Warning
+                    : LogLevel.Information;
+
+                categoryLogger.Log(LogCategory.Http, level,
+                    $"{context.Request.Method} {context.Request.Path} responded {context.Response.StatusCode} in {stopwatch.ElapsedMilliseconds}ms");
+            }
         }
     }
+
+    internal static bool IsHealthyProbe(HttpContext context) =>
+        context.Request.Path.Equals(HealthCheckEndpoint.Path, StringComparison.OrdinalIgnoreCase)
+        && context.Response.StatusCode < 400;
 }

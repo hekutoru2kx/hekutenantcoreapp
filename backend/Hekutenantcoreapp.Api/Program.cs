@@ -206,6 +206,12 @@ builder.Services.AddAuthorization(options =>
             options.AddPolicy($"{module}.{action}", policy => policy.RequireClaim(module, action));
 });
 
+// GET /health: anonymous, plain "Healthy"/"Unhealthy" body (no details leak). 200 only when the
+// database answers; otherwise 503. Meant for App Service's Health check feature and the CI
+// post-deploy smoke test.
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<HekutenantcoreappDbContext>("database");
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -227,6 +233,7 @@ app.UseMiddleware<Hekutenantcoreapp.Api.Middleware.ActiveUserMiddleware>();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapControllers();
+app.MapHealthChecks(Hekutenantcoreapp.Api.HealthCheckEndpoint.Path).AllowAnonymous();
 // SPA fallback: any route not matched by an API controller or a static file is a
 // client-side Angular route (login, register, tenant-picker, admin/*, ...) — serve
 // index.html and let the Angular router take over, instead of 404ing.
