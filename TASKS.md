@@ -6,8 +6,6 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind): **Pending** = queue
 
 ## Pending
 
-- [ ] **Verify by hand after the deploy: the fixes of 2026-12-26** — once the commits below marked 2026-12-26 are pushed (check with `git log origin/main`): (1) save "Información personal" of a test account with gender left blank; it must save. (2) with the screen in Spanish, choose a PDF as profile photo; the message must be in Spanish.
-
 - [ ] **Decide: "Idioma preferido" has no visible effect** — found 2026-12-26. The profile setting never changes the screen language (the app always opens in Spanish; only the navbar button switches it), and since that day it is only a fallback for server messages. **Open question for the user:** apply it to the screen at sign-in (and save it when the navbar button is used), or remove the setting? If applied, change the "en" default first, or every existing user would suddenly see English. Same in all 4 repos.
 
 - [ ] **Unexpected technical errors can still reach the user in English** — found 2026-12-26. Controllers answer `BadRequest(ex.Message)` for every exception. Failed saves are now translated, but other unexpected ones (network, parsing, code errors) still show internal text. Fix idea: a dedicated exception type for messages meant for users, and a generic translated message for everything else. Same in all 4 repos.
@@ -35,6 +33,8 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind): **Pending** = queue
 _Nothing deferred._
 
 ## Done
+
+- [x] **Verified by the user in production (2026-12-26)** — the person-saving and message-language fixes listed below were deployed and checked by hand without issues.
 
 - [x] **Fixed: saving "Información personal" failed when gender or document type was left blank (2026-12-26, commit 0a0fced)** — the form sends an empty text and `Enum.Parse` threw. `UserRepository.UpsertPersonAsync` now treat blank as "not given".
 
