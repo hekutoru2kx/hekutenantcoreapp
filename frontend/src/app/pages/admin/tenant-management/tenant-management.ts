@@ -1,4 +1,5 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { MatTableModule } from '@angular/material/table';
@@ -14,7 +15,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { Auth } from '../../../services/auth';
 import { TenantManagement as TenantManagementService, TenantItem } from '../../../services/tenant-management';
-import { debounceTime, Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
+import { LatestRequest } from '../../../shared/latest-request';
 import { TenantForm, TenantFormData } from '../../../components/tenant-form/tenant-form';
 import { ColumnReorder } from '../../../components/column-reorder/column-reorder';
 import { DataTableController } from '../../../shared/data-table-controller';
@@ -45,6 +47,8 @@ export class TenantManagement implements OnInit {
   private tenantService = inject(TenantManagementService);
   protected auth = inject(Auth);
   private fb = inject(FormBuilder);
+  private destroyRef = inject(DestroyRef);
+  private listRequest = new LatestRequest();
   private transloco = inject(TranslocoService);
 
   editingTenantFormData = signal<TenantFormData | null>(null);
@@ -80,24 +84,24 @@ export class TenantManagement implements OnInit {
   ngOnInit(): void {
     this.table.restore();
 
-    this.searchSubject.pipe(debounceTime(400)).subscribe(() => {
+    this.searchSubject.pipe(debounceTime(400), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.table.pageIndex = 0;
       this.loadTenants();
     });
 
-    this.searchControl.valueChanges.subscribe(val => this.searchSubject.next(val || ''));
+    this.searchControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(val => this.searchSubject.next(val || ''));
     this.loadTenants();
   }
 
   loadTenants(): void {
     this.loading.set(true);
-    this.tenantService.getTenants({
+    this.listRequest.run(this.tenantService.getTenants({
       page: this.table.page,
       pageSize: this.table.pageSize,
       sortBy: this.table.sortActive,
       sortDirection: this.table.sortDirection || 'asc',
       search: this.searchControl.value || undefined
-    }).subscribe({
+    }), {
       next: (data) => {
         this.tenants.set(data.items);
         this.totalCount.set(data.totalCount);

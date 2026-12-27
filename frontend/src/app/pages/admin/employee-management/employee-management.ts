@@ -1,4 +1,5 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { MatTableModule } from '@angular/material/table';
@@ -19,7 +20,8 @@ import { RouterLink } from '@angular/router';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { Auth } from '../../../services/auth';
 import { EmployeeManagement as EmployeeManagementService, EmployeeItem } from '../../../services/employee-management';
-import { debounceTime, Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
+import { LatestRequest } from '../../../shared/latest-request';
 import { YmdDateAdapter, YMD_DATE_FORMATS } from '../../../shared/ymd-date-adapter';
 import { ColumnReorder } from '../../../components/column-reorder/column-reorder';
 import { DataTableController } from '../../../shared/data-table-controller';
@@ -58,6 +60,8 @@ export class EmployeeManagement implements OnInit {
   private employeeService = inject(EmployeeManagementService);
   protected auth = inject(Auth);
   private fb = inject(FormBuilder);
+  private destroyRef = inject(DestroyRef);
+  private listRequest = new LatestRequest();
   private transloco = inject(TranslocoService);
 
   employees = signal<EmployeeItem[]>([]);
@@ -101,25 +105,25 @@ export class EmployeeManagement implements OnInit {
   ngOnInit(): void {
     this.table.restore();
 
-    this.searchSubject.pipe(debounceTime(400)).subscribe(() => {
+    this.searchSubject.pipe(debounceTime(400), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.table.pageIndex = 0;
       this.loadEmployees();
     });
 
-    this.searchControl.valueChanges.subscribe(val => this.searchSubject.next(val || ''));
+    this.searchControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(val => this.searchSubject.next(val || ''));
     this.loadEmployees();
     this.loadAvailableRoles();
   }
 
   loadEmployees(): void {
     this.loading.set(true);
-    this.employeeService.getEmployees({
+    this.listRequest.run(this.employeeService.getEmployees({
       page: this.table.page,
       pageSize: this.table.pageSize,
       sortBy: this.table.sortActive,
       sortDirection: this.table.sortDirection || 'asc',
       search: this.searchControl.value || undefined
-    }).subscribe({
+    }), {
       next: (data) => {
         this.employees.set(data.items);
         this.totalCount.set(data.totalCount);

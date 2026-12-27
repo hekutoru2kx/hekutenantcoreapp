@@ -1,4 +1,5 @@
-import { Component, inject, input, output, signal, OnInit, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, inject, input, output, signal, OnInit, OnChanges, SimpleChanges, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -11,7 +12,8 @@ import { MatNativeDateModule, DateAdapter, MAT_DATE_FORMATS } from '@angular/mat
 import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { EMPTY, debounceTime, distinctUntilChanged } from 'rxjs';
+import { LatestRequest } from '../../shared/latest-request';
 import { Geography, CountryDto, StateDto, CityDto } from '../../services/geography';
 import { PAGINATION } from '../../constants/pagination';
 import { YmdDateAdapter, YMD_DATE_FORMATS } from '../../shared/ymd-date-adapter';
@@ -67,6 +69,8 @@ export class PersonForm implements OnInit, OnChanges {
   private geography = inject(Geography);
   private transloco = inject(TranslocoService);
   private http = inject(HttpClient);
+  private destroyRef = inject(DestroyRef);
+  private existingCheck = new LatestRequest();
 
   // Inputs
   personData = input<PersonFormData | null>(null);
@@ -122,11 +126,12 @@ export class PersonForm implements OnInit, OnChanges {
     if (this.checkExistingOnEmail()) {
       this.form.controls.email.valueChanges.pipe(
         debounceTime(400),
-        distinctUntilChanged()
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
       ).subscribe(() => this.checkExistingPerson());
     }
 
-    this.form.controls.birthday.valueChanges.subscribe(v => this.ageDisplay.set(this.computeAge(v)));
+    this.form.controls.birthday.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(v => this.ageDisplay.set(this.computeAge(v)));
   }
 
   private computeAge(birthday: Date | null): string {
@@ -143,6 +148,7 @@ export class PersonForm implements OnInit, OnChanges {
   private checkExistingPerson(): void {
     const { documentType, documentId, email } = this.form.value;
     if (!documentType || !documentId || !email) {
+      this.existingCheck.run(EMPTY, {}); // drop a lookup still in flight for the old values
       this.existingMatch.set(null);
       return;
     }
@@ -152,7 +158,7 @@ export class PersonForm implements OnInit, OnChanges {
       .set('documentId', documentId)
       .set('email', email);
 
-    this.http.get<PersonMatch>(`${environment.apiUrl}/user/person/check-existing`, { params }).subscribe({
+    this.existingCheck.run(this.http.get<PersonMatch>(`${environment.apiUrl}/user/person/check-existing`, { params }), {
       next: (result) => this.existingMatch.set(result.matchFound ? result : null),
       error: () => this.existingMatch.set(null)
     });

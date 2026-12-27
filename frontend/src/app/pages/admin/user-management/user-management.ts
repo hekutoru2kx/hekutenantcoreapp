@@ -1,4 +1,5 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { MatTableModule } from '@angular/material/table';
@@ -18,7 +19,8 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { Admin, UserListItem } from '../../../services/admin';
 import { TenantSummary } from '../../../services/auth';
-import { debounceTime, Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
+import { LatestRequest } from '../../../shared/latest-request';
 import { ColumnReorder } from '../../../components/column-reorder/column-reorder';
 import { DataTableController } from '../../../shared/data-table-controller';
 
@@ -50,6 +52,8 @@ import { DataTableController } from '../../../shared/data-table-controller';
 export class UserManagement implements OnInit {
   private adminService = inject(Admin);
   private fb = inject(FormBuilder);
+  private destroyRef = inject(DestroyRef);
+  private listRequest = new LatestRequest();
   private transloco = inject(TranslocoService);
 
   users = signal<UserListItem[]>([]);
@@ -103,13 +107,13 @@ export class UserManagement implements OnInit {
   ngOnInit(): void {
     this.table.restore();
 
-    this.searchSubject.pipe(debounceTime(400)).subscribe(() => {
+    this.searchSubject.pipe(debounceTime(400), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.table.pageIndex = 0;
       this.loadUsers();
     });
 
-    this.searchControl.valueChanges.subscribe(val => this.searchSubject.next(val || ''));
-    this.statusFilterControl.valueChanges.subscribe(() => {
+    this.searchControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(val => this.searchSubject.next(val || ''));
+    this.statusFilterControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.table.pageIndex = 0;
       this.loadUsers();
     });
@@ -118,14 +122,14 @@ export class UserManagement implements OnInit {
   }
 
   loadUsers(): void {
-    this.adminService.getUsers({
+    this.listRequest.run(this.adminService.getUsers({
       page: this.table.page,
       pageSize: this.table.pageSize,
       sortBy: this.table.sortActive,
       sortDirection: this.table.sortDirection || 'asc',
       search: this.searchControl.value || undefined,
       statusFilter: this.statusFilterControl.value ?? undefined
-    }).subscribe({
+    }), {
       next: (data) => {
         this.users.set(data.items);
         this.totalCount.set(data.totalCount);
