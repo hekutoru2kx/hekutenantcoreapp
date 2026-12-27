@@ -13,8 +13,8 @@ public interface IContentRepository
 
     Task<IReadOnlyList<ContentItem>> GetForOwnerAsync(string ownerType, int ownerId, bool includeUnpublished, bool includeArchived);
 
-    // Creates the item for (ownerType, ownerId, slot) if none exists, or replaces its file if
-    // one does. Returns the saved item and the StoredFile it replaced (null on first upload) —
+    // Creates the item for (ownerType, ownerId, slot), replacing any existing one. The saved item
+    // always has a new Id, so a content Id never points at two different files. Returns the saved item and the StoredFile it replaced (null on first upload) —
     // the caller (ContentService) is responsible for deleting the replaced blob.
     Task<(ContentItem Item, StoredFile? ReplacedFile)> UpsertFileSlotAsync(string ownerType, int ownerId, string slot, StoredFile file, ContentKind kind, string title);
 

@@ -51,35 +51,27 @@ public class ContentRepository : IContentRepository
         var existing = await _context.ContentItems.Include(c => c.StoredFile)
             .FirstOrDefaultAsync(c => c.OwnerType == ownerType && c.OwnerId == ownerId && c.Slot == slot);
 
-        StoredFile? replaced = null;
+        // A replacement is a new row with a new Id, never an in-place update: the Id is the
+        // file's URL, which browsers cache for a day (see ContentController) and which the
+        // frontend watches to know when to reload the image. Reusing it kept showing the old one.
+        var replaced = existing?.StoredFile;
+        if (existing != null) _context.ContentItems.Remove(existing);
+        if (replaced != null) _context.StoredFiles.Remove(replaced);
 
-        if (existing != null)
+        var item = new ContentItem
         {
-            replaced = existing.StoredFile;
-            existing.Kind = kind;
-            existing.Title = title;
-            existing.Url = null;
-            existing.StoredFile = file;
-            existing.PublishedAt ??= DateTime.UtcNow;
-            if (replaced != null) _context.StoredFiles.Remove(replaced);
-        }
-        else
-        {
-            existing = new ContentItem
-            {
-                OwnerType = ownerType,
-                OwnerId = ownerId,
-                Slot = slot,
-                Kind = kind,
-                Title = title,
-                StoredFile = file,
-                PublishedAt = DateTime.UtcNow
-            };
-            _context.ContentItems.Add(existing);
-        }
+            OwnerType = ownerType,
+            OwnerId = ownerId,
+            Slot = slot,
+            Kind = kind,
+            Title = title,
+            StoredFile = file,
+            PublishedAt = DateTime.UtcNow
+        };
+        _context.ContentItems.Add(item);
 
         await _context.SaveChangesAsync();
-        return (existing, replaced);
+        return (item, replaced);
     }
 
     public async Task<StoredFile?> DeleteSlotAsync(string ownerType, int ownerId, string slot)
