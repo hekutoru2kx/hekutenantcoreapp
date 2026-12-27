@@ -5,6 +5,7 @@ import { TranslocoService } from '@jsverse/transloco';
 import { environment } from '../../environments/environment';
 import { provideTestApp } from '../testing/test-providers';
 import { Auth } from './auth';
+import { Theme } from './theme';
 
 describe('Auth', () => {
   let service: Auth;
@@ -18,10 +19,10 @@ describe('Auth', () => {
     backend = TestBed.inject(HttpTestingController);
   }
 
-  function signIn(preferredLanguage: string): void {
+  function signIn(preferredLanguage: string, preferredTheme = 'azure'): void {
     service.login('a@b.co', 'x').subscribe();
     backend.expectOne(`${environment.apiUrl}/auth/login`).flush({
-      token: 't', email: 'a@b.co', userName: 'a', mustChangePassword: false, preferredTheme: 'azure', preferredLanguage,
+      token: 't', email: 'a@b.co', userName: 'a', mustChangePassword: false, preferredTheme, preferredLanguage,
     });
     TestBed.tick();
   }
@@ -48,6 +49,16 @@ describe('Auth', () => {
     start();
     TestBed.tick();
     expect(transloco.getActiveLang()).toBe('es');
+  });
+
+  it('keeps the color theme after a reload', () => {
+    start();
+    signIn('es', 'rose');
+    TestBed.resetTestingModule();
+
+    start();
+    TestBed.tick();
+    expect(TestBed.inject(Theme).colorTheme()).toBe('rose');
   });
 
   it('saves the language chosen in the navbar when signed in', () => {

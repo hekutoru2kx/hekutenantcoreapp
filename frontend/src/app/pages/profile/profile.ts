@@ -175,8 +175,10 @@ export class Profile implements OnInit {
       { userName, email, preferredLanguage, preferredTheme, defaultTenantId }
     ).subscribe({
       next: () => {
-        this.auth.updateCurrentUser({ userName: userName!, email: email!, preferredLanguage: preferredLanguage! });
-        this.theme.setColorTheme(preferredTheme as any);
+        // Auth applies the language and the theme from the stored session, now and after a reload.
+        this.auth.updateCurrentUser({
+          userName: userName!, email: email!, preferredLanguage: preferredLanguage!, preferredTheme: preferredTheme!,
+        });
         // In the language just chosen, which may still have to be loaded.
         this.transloco.selectTranslate('profile.updateSuccess', {}, preferredLanguage!).pipe(take(1))
           .subscribe(message => this.successMessage.set(message));
