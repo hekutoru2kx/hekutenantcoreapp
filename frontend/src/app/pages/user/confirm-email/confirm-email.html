@@ -13,9 +13,9 @@
 
         @case ('confirmed') {
           <p class="success">{{ 'auth.confirmEmail.success' | transloco }}</p>
-          <button mat-flat-button (click)="goToLogin()">
+          <a mat-flat-button routerLink="/login">
             {{ 'auth.confirmEmail.goToLogin' | transloco }}
-          </button>
+          </a>
         }
 
         @case ('failed') {
@@ -54,7 +54,7 @@
       }
 
       <p class="login-link">
-        <a (click)="goToLogin()">{{ 'auth.confirmEmail.backToLogin' | transloco }}</a>
+        <a routerLink="/login">{{ 'auth.confirmEmail.backToLogin' | transloco }}</a>
       </p>
     </mat-card-content>
   </mat-card>

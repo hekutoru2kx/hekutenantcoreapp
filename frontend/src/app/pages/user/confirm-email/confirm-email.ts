@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, ActivatedRoute } from '@angular/router';
+import { RouterLink, ActivatedRoute } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -15,6 +15,7 @@ type Mode = 'confirming' | 'confirmed' | 'failed' | 'prompt';
 @Component({
   selector: 'app-confirm-email',
   imports: [
+    RouterLink,
     CommonModule,
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -30,7 +31,6 @@ type Mode = 'confirming' | 'confirmed' | 'failed' | 'prompt';
 export class ConfirmEmail {
   private fb = inject(FormBuilder);
   private auth = inject(Auth);
-  private router = inject(Router);
   private route = inject(ActivatedRoute);
   private transloco = inject(TranslocoService);
 
@@ -83,9 +83,5 @@ export class ConfirmEmail {
         this.resendSent.set(true);
       }
     });
-  }
-
-  goToLogin(): void {
-    this.router.navigate(['/login']);
   }
 }

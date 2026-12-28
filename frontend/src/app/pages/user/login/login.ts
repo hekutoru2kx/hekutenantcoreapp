@@ -64,10 +64,6 @@ errorMessage = signal('');
   });
 }
 
-  goToConfirmEmail(): void {
-    this.router.navigate(['/confirm-email'], { queryParams: { email: this.form.value.email || '' } });
-  }
-
   onGoogleCredential(idToken: string): void {
     this.auth.loginWithGoogle(idToken).subscribe({
       next: (res) => this.router.navigate([res.tenantId != null ? '/' : '/tenant-picker']),
