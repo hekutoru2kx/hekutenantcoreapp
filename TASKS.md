@@ -25,7 +25,7 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind): **Pending** = queue
   **Phases:**
   - [x] 1. Ledger in hekucoreapp: accounts, categories, locations, events, periods (close and reopen), transactions, balances, web screens.
   - [x] 2. Import of the spreadsheet, in hekucoreapp (2026-12-28; its `TASKS.md` explains how it works).
-  - [ ] 3. Reports: spending by category, event and period; who owes whom.
+  - [x] 3. Reports, in hekucoreapp (2026-12-28; its `TASKS.md` explains how they work).
   - [ ] 4. Port to hekutenantcoreapp (this repo: `ITenantScoped` on every ledger table, unique names and the period key per tenant, the soft-delete filter combined with the tenant filter, isolation tests).
   - [ ] 5. Sync API in both cores: send queued changes, ask for "everything after change number N", refresh tokens that can be revoked per device (today's token lasts 8 hours). Tests for repeats, conflicts and changes that arrive for a closed period.
   - [ ] 6. Android app, used next to the spreadsheet for one full period before retiring it.
