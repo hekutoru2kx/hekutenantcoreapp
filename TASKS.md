@@ -6,6 +6,33 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind): **Pending** = queue
 
 ## Pending
 
+- [ ] **Household module: home ledger, offline mobile app and home management (one tenant = one household)** — requested 2026-12-28. Built first in hekucoreapp (see its `TASKS.md` for how to switch it on or remove it); this repo gets it in phase 4.
+  **Decisions (user, 2026-12-28):**
+  - Built inside the two cores, not as new projects, because each new project would need its own database. It is a separate module (`Household` folders) that can be switched off or removed.
+  - Mobile: one Angular + Capacitor app (own repo) that works with both backends, with SQLite on the phone.
+  - Everyone in the household sees every account for now. Private accounts are wanted later (phase 9).
+  - Accounts are funds, investments and people, as in the user's spreadsheet. An optional "paid with" (bank or card) can come later.
+  - No saved distribution template: the split of the common account is done by hand, its percentages change, and money may stay in it.
+  - No photos on transactions, so `ContentItem.OwnerId` stays an `int`.
+  - The spreadsheet (`HMAccounting.xlsx`) is a guide to the data. Cleaning it up is not a goal.
+
+  **How it works:**
+  - A transaction has one entry per account touched, each with cash and credit. A loan moves cash and records the debt; paying it back is the same operation in the other direction. A person's account holds debts only.
+  - Amounts are whole minor units (cents). Balances are always added up, never stored.
+  - The period (`202612`) is chosen by the user; it is often not the month of the date. Only closed periods have a row, and a closed one accepts no changes.
+  - Ready for offline use: ids created by the client, soft delete, and a version that goes up on every save (an old copy gets a 409).
+
+  **Phases:**
+  - [x] 1. Ledger in hekucoreapp: accounts, categories, locations, events, periods (close and reopen), transactions, balances, web screens.
+  - [ ] 2. Simple import of the spreadsheet: take the rows as they are, list the ones that can't be read, and compare the totals per account and period.
+  - [ ] 3. Reports: spending by category, event and period; who owes whom.
+  - [ ] 4. Port to hekutenantcoreapp (this repo: `ITenantScoped` on every ledger table, unique names and the period key per tenant, the soft-delete filter combined with the tenant filter, isolation tests).
+  - [ ] 5. Sync API in both cores: send queued changes, ask for "everything after change number N", refresh tokens that can be revoked per device (today's token lasts 8 hours). Tests for repeats, conflicts and changes that arrive for a closed period.
+  - [ ] 6. Android app, used next to the spreadsheet for one full period before retiring it.
+  - [ ] 7. iOS app. Building it needs macOS (a Mac or a cloud build), and distribution needs a paid Apple Developer account.
+  - [ ] 8. Home management, each with API, web and mobile: vehicle fuel log (price per gallon, gallons, odometer km, total paid; shows km per gallon and creates the expense); vehicle maintenance history; budgets; recurring payments (created as pending transactions); shopping lists and shopping templates.
+  - [ ] 9. Private accounts. Affects balances, lists and sync: an account that becomes private must also disappear from the other phones.
+
 - [ ] **Production checks waiting for test data (low priority)** — found 2026-12-27. **Decision 2026-12-27 (user): keep this visible, but it is not a priority; more test data is needed first.** These changes were deployed on 2026-12-27 and pass their automated tests, but nobody has confirmed them by hand in production: A role still works on its expiry day and stops the day after.
 
 - [ ] **Security: ImageSharp 3.1.12 has known vulnerabilities (deferred by decision)** — found 2026-12-24. `SixLabors.ImageSharp` 3.1.12 has 6 advisories: 4 high (GHSA-j3p4-wp97-rph4, GHSA-j9gm-c75j-xc9q, GHSA-jjfr-hcj7-qf5w, GHSA-v76p-62qx-wwq2) and 2 moderate (GHSA-gwg2-r3hj-4w44, GHSA-wmxv-xphr-5c9g). It decodes user-uploaded images in the shared `ContentService`, i.e. untrusted input. **Decision 2026-12-24 (user): stay on 3.1.12 for now**, accepting the advisories. The patched 3.2.x line needs a Six Labors license key for Release builds (a CI build fails with "No Six Labors license found" without `SixLaborsLicenseKey`). Revisit options: a free Community key (apply at licensing.sixlabors.com; free under the Split License for for-profits under 1M USD revenue), a paid key, or replacing ImageSharp (only used for load/detect, resize-max, save). When upgrading, rerun the content/upload tests and confirm the wrong-file-type handling (2026-09-24 fix) still holds. All the other flagged packages were upgraded 2026-12-26 (see Done). Same in the whole family. **Decision 2026-12-27 (user): apply for the free Community key.** **Status 2026-12-27: waiting for the reply from the Six Labors team with the key (user).** The form is at https://licensing.sixlabors.com ("Apply Now"); it asks for name, email, kind of organization and a declaration that yearly revenue is under 1M USD. The form asks for "Assembly names" (exact, case sensitive); this repo's are: Hekutenantcoreapp.Application. It may be answered with a trial key while it is reviewed. The key expires and is renewed on the same page during its last 90 days, with the same email. After it arrives: store it as a GitHub secret, pass it to the CI build as `SixLaborsLicenseKey`, upgrade to the latest 3.2.x and rerun the upload tests.
