@@ -30,9 +30,9 @@ _Nothing deferred._
 
 ## Done
 
-- [x] **Done: a role stays active during its whole expiry day (2026-12-27)** — decision by the user the same day. It used to stop when that day started. `ChosenDay` (Domain/Common) holds the rule and `isDayOver` does the same on the screen. Same in all 4 repos.
+- [x] **Done: a role stays active during its whole expiry day (2026-12-27, commit bdef2ad)** — decision by the user the same day. It used to stop when that day started. `ChosenDay` (Domain/Common) holds the rule and `isDayOver` does the same on the screen. Same in all 4 repos.
 
-- [x] **Fixed: normal user mistakes are no longer logged as errors (2026-12-27)** — every controller `catch` now calls the shared `LogCaught` (next to `UserErrorExtensions.UserMessage`). A message meant for the user (wrong password, etc.) and a duplicate record are logged as Warning, "Request rejected in ..."; anything else, including other failed saves, stays Error, "Unhandled exception in ...". `SaveFailedException` has a new `IsDuplicate`. Same in all 4 repos.
+- [x] **Fixed: normal user mistakes are no longer logged as errors (2026-12-27, commit bdef2ad)** — every controller `catch` now calls the shared `LogCaught` (next to `UserErrorExtensions.UserMessage`). A message meant for the user (wrong password, etc.) and a duplicate record are logged as Warning, "Request rejected in ..."; anything else, including other failed saves, stays Error, "Unhandled exception in ...". `SaveFailedException` has a new `IsDuplicate`. Same in all 4 repos.
 
 - [x] **Fixed: the chosen color theme was lost after reloading the page (2026-12-27, commit 5f537a8)** — saving a new theme in the profile left the old one in the stored session, which was then applied again. (ludemia and hekucoreapp also lost it right after sign-in.) The profile page now updates the stored session, and `Auth` applies it. Tests in `auth.spec.ts` and `profile.spec.ts`.
 
