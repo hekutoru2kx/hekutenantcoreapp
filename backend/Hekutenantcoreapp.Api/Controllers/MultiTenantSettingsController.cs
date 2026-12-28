@@ -42,7 +42,7 @@ public class MultiTenantSettingsController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(MultiTenantSettingsController)}", ex);
+            _categoryLogger.LogCaught(nameof(MultiTenantSettingsController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }

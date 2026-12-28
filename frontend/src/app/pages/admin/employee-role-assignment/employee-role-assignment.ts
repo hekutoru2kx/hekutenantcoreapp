@@ -17,6 +17,7 @@ import { forkJoin } from 'rxjs';
 import { EmployeeManagement, RoleAssignmentInput } from '../../../services/employee-management';
 import { AddRoleDialog, AddRoleDialogData } from '../../../components/add-role-dialog/add-role-dialog';
 import { YmdDateAdapter, YMD_DATE_FORMATS } from '../../../shared/ymd-date-adapter';
+import { isDayOver } from '../../../shared/datetime-split';
 
 type RowStatus = 'new' | 'markedForRemoval' | 'pending' | 'expired' | 'active';
 
@@ -171,7 +172,7 @@ export class EmployeeRoleAssignment implements OnInit {
   setExpiresAt(row: TableRoleRow, date: Date | null): void {
     this.rows.set(this.rows().map(r =>
       r.roleName === row.roleName
-        ? { ...r, expiresAt: date, isExpired: !!date && date.getTime() <= Date.now() }
+        ? { ...r, expiresAt: date, isExpired: isDayOver(date) }
         : r
     ));
   }

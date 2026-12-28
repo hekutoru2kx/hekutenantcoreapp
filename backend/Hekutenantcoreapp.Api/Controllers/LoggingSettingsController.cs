@@ -42,7 +42,7 @@ public class LoggingSettingsController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(LoggingSettingsController)}", ex);
+            _categoryLogger.LogCaught(nameof(LoggingSettingsController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }

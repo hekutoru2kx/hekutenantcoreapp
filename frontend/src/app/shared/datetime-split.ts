@@ -40,3 +40,8 @@ export function toYmd(date: Date | null | undefined): string | null {
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
+
+// A picked day is the moment it starts, so the day itself is over 24 hours later.
+export function isDayOver(date: Date | null | undefined): boolean {
+  return !!date && date.getTime() <= Date.now() - 24 * 60 * 60 * 1000;
+}

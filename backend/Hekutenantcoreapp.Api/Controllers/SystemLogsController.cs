@@ -54,7 +54,7 @@ public class SystemLogsController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(SystemLogsController)}", ex);
+            _categoryLogger.LogCaught(nameof(SystemLogsController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }

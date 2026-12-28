@@ -1,4 +1,5 @@
 using Hekutenantcoreapp.Application.Interfaces;
+using Hekutenantcoreapp.Domain.Common;
 using Hekutenantcoreapp.Domain.Entities;
 using Hekutenantcoreapp.Domain.Models;
 using Hekutenantcoreapp.Infrastructure.Data;
@@ -21,11 +22,12 @@ public class UserTenantRoleRepository : IUserTenantRoleRepository
     public async Task<IList<string>> GetRoleNamesAsync(string userId, int tenantId)
     {
         var now = DateTime.UtcNow;
+        var dayOver = ChosenDay.OverCutoff(now); // a role works through its whole expiry day
         var roleIds = await _context.UserTenantRoles
             .IgnoreQueryFilters()
             .Where(r => r.UserId == userId && r.TenantId == tenantId && r.RevokedAt == null
                 && (r.StartsAt == null || r.StartsAt <= now)
-                && (r.ExpiresAt == null || r.ExpiresAt > now))
+                && (r.ExpiresAt == null || r.ExpiresAt > dayOver))
             .Select(r => r.RoleId)
             .ToListAsync();
 
@@ -66,7 +68,7 @@ public class UserTenantRoleRepository : IUserTenantRoleRepository
             StartsAt = a.StartsAt,
             ExpiresAt = a.ExpiresAt,
             IsPending = a.StartsAt != null && a.StartsAt > now,
-            IsExpired = a.ExpiresAt != null && a.ExpiresAt <= now,
+            IsExpired = a.ExpiresAt != null && a.ExpiresAt <= ChosenDay.OverCutoff(now),
             CreatedAt = a.CreatedAt,
             CreatedByName = userNames.GetValueOrDefault(a.CreatedBy, a.CreatedBy),
             UpdatedAt = a.UpdatedAt,

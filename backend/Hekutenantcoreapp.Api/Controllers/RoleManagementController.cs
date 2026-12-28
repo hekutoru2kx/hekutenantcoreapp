@@ -54,7 +54,7 @@ public class RoleManagementController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(RoleManagementController)}", ex);
+            _categoryLogger.LogCaught(nameof(RoleManagementController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }
@@ -70,7 +70,7 @@ public class RoleManagementController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(RoleManagementController)}", ex);
+            _categoryLogger.LogCaught(nameof(RoleManagementController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }
@@ -96,7 +96,7 @@ public class RoleManagementController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(RoleManagementController)}", ex);
+            _categoryLogger.LogCaught(nameof(RoleManagementController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }

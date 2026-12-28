@@ -63,7 +63,7 @@ public class UserController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(UserController)}", ex);
+            _categoryLogger.LogCaught(nameof(UserController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }
@@ -110,7 +110,7 @@ public class UserController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(UserController)}", ex);
+            _categoryLogger.LogCaught(nameof(UserController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }
@@ -172,7 +172,7 @@ public class UserController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(UserController)}", ex);
+            _categoryLogger.LogCaught(nameof(UserController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }
@@ -244,7 +244,7 @@ public class UserController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(UserController)}", ex);
+            _categoryLogger.LogCaught(nameof(UserController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }

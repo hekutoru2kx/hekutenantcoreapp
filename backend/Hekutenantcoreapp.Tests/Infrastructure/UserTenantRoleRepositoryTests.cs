@@ -86,6 +86,25 @@ public class UserTenantRoleRepositoryTests
         Assert.Contains("Admin", activeRoles);
     }
 
+    // ExpiresAt is the start of the chosen day; the role works until that day ends.
+    [Theory]
+    [InlineData(-23, true)]
+    [InlineData(-25, false)]
+    public async Task A_Role_Works_Until_The_End_Of_Its_Expiry_Day(int expiryDayStartedHoursAgo, bool active)
+    {
+        await using var context = CreateContext(nameof(A_Role_Works_Until_The_End_Of_Its_Expiry_Day) + active, tenantId: 1);
+        var roleManager = await CreateRoleManagerAsync(context, new IdentityRole("Nurse") { Id = "role-nurse" });
+        context.UserTenantRoles.Add(new UserTenantRole
+        {
+            TenantId = 1, UserId = "user-1", RoleId = "role-nurse", ExpiresAt = DateTime.UtcNow.AddHours(expiryDayStartedHoursAgo)
+        });
+        await context.SaveChangesAsync();
+        var repository = new UserTenantRoleRepository(context, roleManager);
+
+        Assert.Equal(active, (await repository.GetRoleNamesAsync("user-1", 1)).Contains("Nurse"));
+        Assert.Equal(!active, Assert.Single(await repository.GetRoleAssignmentsAsync("user-1", 1)).IsExpired);
+    }
+
     [Fact]
     public async Task GetRoleAssignmentsAsync_Returns_Expired_Rows_Flagged()
     {

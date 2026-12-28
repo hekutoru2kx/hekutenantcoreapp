@@ -33,12 +33,17 @@ public class SaveErrorInterceptor : SaveChangesInterceptor
         if (exception is not DbUpdateException failure || failure is DbUpdateConcurrencyException) return;
 
         var isDuplicate = failure.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
-        throw new SaveFailedException(_localizer[isDuplicate ? "SaveFailedDuplicate" : "SaveFailed"], failure);
+        throw new SaveFailedException(_localizer[isDuplicate ? "SaveFailedDuplicate" : "SaveFailed"], failure, isDuplicate);
     }
 }
 
 // Still a DbUpdateException, so code that catches a failed save by type keeps working.
 public class SaveFailedException : DbUpdateException, IUserMessageException
 {
-    public SaveFailedException(string message, Exception cause) : base(message, cause) { }
+    public SaveFailedException(string message, Exception cause, bool isDuplicate) : base(message, cause)
+    {
+        IsDuplicate = isDuplicate;
+    }
+
+    public bool IsDuplicate { get; }
 }

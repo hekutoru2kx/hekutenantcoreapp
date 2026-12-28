@@ -71,7 +71,7 @@ public class EmployeeController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(EmployeeController)}", ex);
+            _categoryLogger.LogCaught(nameof(EmployeeController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }
@@ -105,7 +105,7 @@ public class EmployeeController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(EmployeeController)}", ex);
+            _categoryLogger.LogCaught(nameof(EmployeeController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }
@@ -126,7 +126,7 @@ public class EmployeeController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(EmployeeController)}", ex);
+            _categoryLogger.LogCaught(nameof(EmployeeController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }
@@ -156,7 +156,7 @@ public class EmployeeController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(EmployeeController)}", ex);
+            _categoryLogger.LogCaught(nameof(EmployeeController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }
@@ -179,7 +179,7 @@ public class EmployeeController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(EmployeeController)}", ex);
+            _categoryLogger.LogCaught(nameof(EmployeeController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }
@@ -195,7 +195,7 @@ public class EmployeeController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(EmployeeController)}", ex);
+            _categoryLogger.LogCaught(nameof(EmployeeController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }
@@ -211,7 +211,7 @@ public class EmployeeController : ControllerBase
         }
         catch (Exception ex)
         {
-            _categoryLogger.LogError(LogCategory.Http, $"Unhandled exception in {nameof(EmployeeController)}", ex);
+            _categoryLogger.LogCaught(nameof(EmployeeController), ex);
             return BadRequest(this.UserMessage(ex));
         }
     }
