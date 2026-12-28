@@ -22,6 +22,7 @@ public class AuthService : IAuthService
     private readonly IAppSettingsRepository _appSettingsRepository;
 
     private readonly EmailTemplates _emailTemplates;
+    private readonly IUnitOfWork _unitOfWork;
 
     public AuthService(
         IUserRepository userRepository,
@@ -34,8 +35,10 @@ public class AuthService : IAuthService
         ITenantMembershipRepository tenantMembershipRepository,
         IUserTenantRoleRepository userTenantRoleRepository,
         IMultiTenantSettingsRepository multiTenantSettingsRepository,
-        IAppSettingsRepository appSettingsRepository)
+        IAppSettingsRepository appSettingsRepository,
+        IUnitOfWork unitOfWork)
     {
+        _unitOfWork = unitOfWork;
         _userRepository = userRepository;
         _tokenService = tokenService;
         _localizer = localizer;
@@ -49,7 +52,11 @@ public class AuthService : IAuthService
         _emailTemplates = emailTemplates;
     }
 
-    public async Task<AuthResult> RegisterAsync(RegisterRequest request, string confirmationBaseUrl)
+    // One transaction, so an account is never left behind without its confirmation email.
+    public Task<AuthResult> RegisterAsync(RegisterRequest request, string confirmationBaseUrl) =>
+        _unitOfWork.InTransactionAsync(() => RegisterCoreAsync(request, confirmationBaseUrl));
+
+    private async Task<AuthResult> RegisterCoreAsync(RegisterRequest request, string confirmationBaseUrl)
     {
         // When the effective flag is on, the tenant dropdown is hidden client-side and the
         // system default tenant is used regardless of whatever the request carries.

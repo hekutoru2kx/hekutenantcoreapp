@@ -108,7 +108,15 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
 builder.Services.AddScoped<IUserService, UserService>();
 
 //Email Service
-builder.Services.AddScoped<IEmailService, SmtpEmailService>();
+// Requests only queue emails (outbox_emails table); EmailOutboxHostedService sends them.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<EmailBodyProtector>();
+builder.Services.AddSingleton<EmailOutboxSignal>();
+builder.Services.AddSingleton<IEmailTransport, SmtpEmailTransport>();
+builder.Services.AddScoped<IEmailService, OutboxEmailService>();
+builder.Services.AddScoped<EmailOutboxProcessor>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddHostedService<EmailOutboxHostedService>();
 builder.Services.AddScoped<EmailTemplates>();
 
 // DI registrations

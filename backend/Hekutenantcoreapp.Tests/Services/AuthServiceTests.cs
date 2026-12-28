@@ -53,7 +53,8 @@ public class AuthServiceTests
         _tenantMembershipRepository.Object,
         _userTenantRoleRepository.Object,
         _multiTenantSettingsRepository.Object,
-        _appSettingsRepository.Object);
+        _appSettingsRepository.Object,
+        new PassThroughUnitOfWork());
 
     [Fact]
     public async Task SelectTenantAsync_Throws_For_NonMember_NonSuperAdmin()

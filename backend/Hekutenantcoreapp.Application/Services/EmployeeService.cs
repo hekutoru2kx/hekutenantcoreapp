@@ -20,6 +20,7 @@ public class EmployeeService : IEmployeeService
     private readonly IEmailService _emailService;
     private readonly EmailTemplates _emailTemplates;
     private readonly IStringLocalizer<Messages> _localizer;
+    private readonly IUnitOfWork _unitOfWork;
 
     public EmployeeService(
         IEmployeeRepository employeeRepository,
@@ -31,8 +32,10 @@ public class EmployeeService : IEmployeeService
         ITenantRoleRepository tenantRoleRepository,
         IEmailService emailService,
         EmailTemplates emailTemplates,
-        IStringLocalizer<Messages> localizer)
+        IStringLocalizer<Messages> localizer,
+        IUnitOfWork unitOfWork)
     {
+        _unitOfWork = unitOfWork;
         _employeeRepository = employeeRepository;
         _userRepository = userRepository;
         _userManagementRepository = userManagementRepository;
@@ -70,7 +73,12 @@ public class EmployeeService : IEmployeeService
         return employee;
     }
 
-    public async Task<EmployeeResult> InviteEmployeeAsync(InviteEmployeeRequest request)
+    // One transaction: the invitation carries the only copy of the temporary password, so the
+    // account must not exist without it.
+    public Task<EmployeeResult> InviteEmployeeAsync(InviteEmployeeRequest request) =>
+        _unitOfWork.InTransactionAsync(() => InviteEmployeeCoreAsync(request));
+
+    private async Task<EmployeeResult> InviteEmployeeCoreAsync(InviteEmployeeRequest request)
     {
         if (string.Equals(request.RoleName, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
             throw new UserMessageException(_localizer["SuperAdminNotTenantAssignable"]);
