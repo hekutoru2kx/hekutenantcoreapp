@@ -1,0 +1,68 @@
+<div class="page">
+  <div class="header">
+    <div>
+      <h2>{{ 'household.periods.title' | transloco }}</h2>
+      <span class="muted">{{ 'household.periods.hint' | transloco }}</span>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="error" role="alert">{{ errorMessage() }}</p>
+  }
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  <div class="table-box">
+    <table mat-table [dataSource]="periods()">
+      <ng-container matColumnDef="code">
+        <th mat-header-cell *matHeaderCellDef>{{ 'household.period' | transloco }}</th>
+        <td mat-cell *matCellDef="let p" class="nowrap">{{ formatPeriod(p.code) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="count">
+        <th mat-header-cell *matHeaderCellDef class="amount">{{ 'household.transactions.title' | transloco }}</th>
+        <td mat-cell *matCellDef="let p" class="amount">
+          {{ p.transactionCount }}
+          @if (p.pendingCount) { <div class="muted">{{ p.pendingCount }} {{ 'household.periods.pending' | transloco }}</div> }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="income">
+        <th mat-header-cell *matHeaderCellDef class="amount">{{ 'household.types.Income' | transloco }}</th>
+        <td mat-cell *matCellDef="let p" class="amount">
+          @for (t of p.totals; track t.currencyCode) { <div>{{ money(t.income, t.currencyCode) }}</div> }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="expense">
+        <th mat-header-cell *matHeaderCellDef class="amount">{{ 'household.types.Expense' | transloco }}</th>
+        <td mat-cell *matCellDef="let p" class="amount">
+          @for (t of p.totals; track t.currencyCode) { <div>{{ money(t.expense, t.currencyCode) }}</div> }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="difference">
+        <th mat-header-cell *matHeaderCellDef class="amount">{{ 'household.periods.difference' | transloco }}</th>
+        <td mat-cell *matCellDef="let p" class="amount">
+          @for (t of p.totals; track t.currencyCode) {
+            <div [class.negative]="t.income < t.expense">{{ money(t.income - t.expense, t.currencyCode) }}</div>
+          }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>{{ 'household.status' | transloco }}</th>
+        <td mat-cell *matCellDef="let p">{{ 'household.periods.' + p.status | transloco }}</td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let p">
+          @if (can('ManagePeriods')) {
+            <button mat-stroked-button (click)="setClosed(p, p.status === 'Open')">
+              {{ (p.status === 'Open' ? 'household.periods.close' : 'household.periods.reopen') | transloco }}
+            </button>
+          }
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <tr *matNoDataRow><td class="muted" [attr.colspan]="columns.length">{{ 'household.empty' | transloco }}</td></tr>
+    </table>
+  </div>
+</div>

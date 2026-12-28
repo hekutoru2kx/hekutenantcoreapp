@@ -1,0 +1,212 @@
+<div class="page">
+  <div class="header">
+    <h2>{{ 'household.reports.title' | transloco }}</h2>
+    <mat-button-toggle-group [value]="view()" (change)="show($event.value)" [attr.aria-label]="'household.reports.title' | transloco" hideSingleSelectionIndicator>
+      <mat-button-toggle value="spending">{{ 'household.reports.spending' | transloco }}</mat-button-toggle>
+      <mat-button-toggle value="debts">{{ 'household.reports.debts' | transloco }}</mat-button-toggle>
+    </mat-button-toggle-group>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="error" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (view() === 'debts') {
+    <p class="muted">{{ 'household.reports.debtsHint' | transloco }}</p>
+    @if (debts(); as list) {
+      <mat-card class="card">
+        <div class="table-box">
+          <table class="plain report-table">
+            <tr>
+              <th>{{ 'household.reports.debtor' | transloco }}</th>
+              <th>{{ 'household.reports.creditor' | transloco }}</th>
+              <th class="amount">{{ 'household.amount' | transloco }}</th>
+            </tr>
+            @for (d of list; track $index) {
+              <tr>
+                <td>@if (d.debtor) { {{ d.debtor }} } @else { <span class="muted">{{ 'household.reports.unknown' | transloco }}</span> }</td>
+                <td>@if (d.creditor) { {{ d.creditor }} } @else { <span class="muted">{{ 'household.reports.unknown' | transloco }}</span> }</td>
+                <td class="amount">{{ money(d.amount, d.currencyCode) }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="3" class="muted">{{ 'household.reports.noDebts' | transloco }}</td></tr>
+            }
+          </table>
+        </div>
+      </mat-card>
+    }
+  } @else {
+    <form [formGroup]="filters" class="fields">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'household.reports.range' | transloco }}</mat-label>
+        <mat-select formControlName="range">
+          <mat-option value="last12">{{ 'household.reports.last12' | transloco }}</mat-option>
+          @for (year of years(); track year) {
+            <mat-option [value]="year">{{ year }}</mat-option>
+          }
+          <mat-option value="all">{{ 'household.reports.everything' | transloco }}</mat-option>
+          <mat-option value="custom">{{ 'household.reports.custom' | transloco }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      @if (filters.value.range === 'custom') {
+        @for (end of ['from', 'to']; track end) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'household.reports.' + end | transloco }}</mat-label>
+            <mat-select [formControlName]="end">
+              @for (code of periods(); track code) {
+                <mat-option [value]="code">{{ formatPeriod(code) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+      }
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'household.reports.groupBy' | transloco }}</mat-label>
+        <mat-select formControlName="groupBy">
+          @for (g of groups; track g) {
+            <mat-option [value]="g">{{ 'household.' + g.toLowerCase() | transloco }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (options(); as opts) {
+        @for (f of [
+          { name: 'categoryId', label: 'category', items: opts.categories }, { name: 'eventId', label: 'event', items: opts.events },
+          { name: 'locationId', label: 'location', items: opts.locations }, { name: 'accountId', label: 'account', items: opts.accounts },
+        ]; track f.name) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'household.' + f.label | transloco }}</mat-label>
+            <mat-select [formControlName]="f.name">
+              <mat-option [value]="null">{{ 'household.all' | transloco }}</mat-option>
+              @for (item of f.items; track item.id) {
+                <mat-option [value]="item.id">{{ item.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'household.actor' | transloco }}</mat-label>
+          <mat-select formControlName="actorPersonId">
+            <mat-option [value]="null">{{ 'household.all' | transloco }}</mat-option>
+            @for (a of opts.actors; track a.personId) {
+              <mat-option [value]="a.personId">{{ a.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+    </form>
+
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    }
+
+    @if (report(); as r) {
+      @for (c of r.currencies; track c.currencyCode) {
+        @let total = c.total;
+        @let change = total.income - total.expense + total.other;
+        @if (r.currencies.length > 1) { <h3>{{ c.currencyCode }}</h3> }
+
+        <div class="totals">
+          <mat-card class="card">
+            <span class="muted">{{ 'household.reports.income' | transloco }}</span>
+            <strong>{{ money(total.income, c.currencyCode) }}</strong>
+          </mat-card>
+          <mat-card class="card">
+            <span class="muted">{{ 'household.reports.expenses' | transloco }}</span>
+            <strong>{{ money(total.expense, c.currencyCode) }}</strong>
+          </mat-card>
+          <mat-card class="card">
+            <span class="muted">{{ 'household.reports.other' | transloco }}</span>
+            <strong>{{ money(total.other, c.currencyCode) }}</strong>
+            <span class="muted">{{ 'household.reports.otherHint' | transloco }}</span>
+          </mat-card>
+          <mat-card class="card">
+            <span class="muted">{{ 'household.reports.change' | transloco }}</span>
+            <strong [class.negative]="change < 0">{{ money(change, c.currencyCode) }}</strong>
+            <span class="muted">{{ 'household.reports.changeHint' | transloco }}</span>
+          </mat-card>
+        </div>
+
+        @if (c.periods.length > 1) {
+          @let axis = scale(c);
+          <mat-card class="card">
+            <h3>{{ 'household.reports.byMonth' | transloco }}</h3>
+            <div class="legend">
+              <span><span class="swatch income"></span> {{ 'household.reports.income' | transloco }}</span>
+              <span><span class="swatch expense"></span> {{ 'household.reports.expenses' | transloco }}</span>
+            </div>
+            <div class="chart">
+              <div class="axis muted" aria-hidden="true">
+                @for (tick of axis.ticks; track tick) {
+                  <span [style.bottom.%]="(tick / axis.top) * 100">{{ shortMoney(tick, c.currencyCode) }}</span>
+                }
+              </div>
+              <div class="plot">
+                <div class="months">
+                  <div class="grid">
+                    @for (tick of axis.ticks; track tick) { <span [style.bottom.%]="(tick / axis.top) * 100"></span> }
+                  </div>
+                  @for (p of c.periods; track p.code) {
+                    <a class="month" routerLink="/household/transactions" [queryParams]="linkToPeriod(p.code)"
+                      [matTooltip]="periodSummary(p, c.currencyCode)" matTooltipClass="household-lines" [attr.aria-label]="periodSummary(p, c.currencyCode)">
+                      <span class="bars">
+                        <span class="income" [style.height.%]="(p.amounts.income / axis.top) * 100"></span>
+                        <span class="expense" [style.height.%]="(p.amounts.expense / axis.top) * 100"></span>
+                      </span>
+                      <span class="muted nowrap">{{ formatPeriod(p.code).slice(2) }}</span>
+                    </a>
+                  }
+                </div>
+              </div>
+            </div>
+          </mat-card>
+        }
+
+        @let largest = widest(c);
+        @let groupBy = filters.value.groupBy!;
+        <mat-card class="card">
+          <h3>{{ 'household.reports.by.' + groupBy | transloco }}</h3>
+          <div class="table-box">
+            <table class="plain report-table">
+              <tr>
+                <th>{{ 'household.' + groupBy.toLowerCase() | transloco }}</th>
+                <th class="bar-cell"></th>
+                <th class="amount">{{ 'household.reports.expenses' | transloco }}</th>
+                <th class="amount">%</th>
+                @if (groupBy !== 'Period' && c.periods.length > 1) { <th class="amount">{{ 'household.reports.perMonth' | transloco }}</th> }
+                <th class="amount">{{ 'household.reports.income' | transloco }}</th>
+                <th class="amount">{{ 'household.reports.other' | transloco }}</th>
+              </tr>
+              @for (g of c.groups; track g.id) {
+                <tr>
+                  <td>{{ groupName(g) }}</td>
+                  <td class="bar-cell">@if (g.amounts.expense) { <div class="bar" [style.width.%]="(g.amounts.expense / largest) * 100"></div> }</td>
+                  <td class="amount">
+                    @if (g.amounts.expense) {
+                      @if (linkTo(g.id, 'Expense'); as params) {
+                        <a routerLink="/household/transactions" [queryParams]="params">{{ money(g.amounts.expense, c.currencyCode) }}</a>
+                      } @else { {{ money(g.amounts.expense, c.currencyCode) }} }
+                    }
+                  </td>
+                  <td class="amount">@if (g.amounts.expense) { {{ share(g.amounts.expense, total.expense) }} }</td>
+                  @if (groupBy !== 'Period' && c.periods.length > 1) {
+                    <td class="amount">@if (g.amounts.expense) { {{ money(roundUnits(g.amounts.expense / c.periods.length, c.currencyCode), c.currencyCode) }} }</td>
+                  }
+                  <td class="amount">
+                    @if (g.amounts.income) {
+                      @if (linkTo(g.id, 'Income'); as params) {
+                        <a routerLink="/household/transactions" [queryParams]="params">{{ money(g.amounts.income, c.currencyCode) }}</a>
+                      } @else { {{ money(g.amounts.income, c.currencyCode) }} }
+                    }
+                  </td>
+                  <td class="amount">@if (g.amounts.other) { {{ money(g.amounts.other, c.currencyCode) }} }</td>
+                </tr>
+              }
+            </table>
+          </div>
+        </mat-card>
+      } @empty {
+        <p class="muted">{{ 'household.empty' | transloco }}</p>
+      }
+    }
+  }
+</div>

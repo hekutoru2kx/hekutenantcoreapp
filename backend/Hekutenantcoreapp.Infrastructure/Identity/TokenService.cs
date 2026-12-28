@@ -1,3 +1,4 @@
+using Hekutenantcoreapp.Domain.Catalogs;
 using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
@@ -51,6 +52,7 @@ public class TokenService : ITokenService
 
             foreach (var claim in await _roleManager.GetClaimsAsync(role))
             {
+                if (!OptionalModuleCatalog.IsEnabled(claim.Type, key => _configuration[key])) continue;
                 if (addedPermissionClaims.Add((claim.Type, claim.Value)))
                     claims.Add(claim);
             }

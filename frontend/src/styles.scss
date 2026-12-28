@@ -1,5 +1,8 @@
 @use '@angular/material' as mat;
 
+// Tooltip of the household reports: one amount per line.
+.household-lines { white-space: pre-line; }
+
 html {
   height: 100%;
   @include mat.theme(

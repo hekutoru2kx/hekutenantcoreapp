@@ -1,0 +1,55 @@
+.page { padding: 24px; }
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.header h2 { margin: 0; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.card { margin-bottom: 16px; padding: 16px; }
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px 12px;
+}
+
+.wide { grid-column: 1 / -1; }
+
+.form-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+// Wide tables scroll inside their own box, not the whole page.
+.table-box { overflow-x: auto; }
+
+table { width: 100%; }
+
+.amount { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.negative { color: var(--mat-sys-error); }
+.muted { color: var(--mat-sys-on-surface-variant); font-size: 12px; }
+.error { color: var(--mat-sys-error); font-size: 13px; }
+.nowrap { white-space: nowrap; }
+
+.range { margin-top: 12px; }
+
+.plain {
+  border-collapse: collapse;
+
+  th, td { padding: 6px 12px 6px 0; text-align: left; }
+  .amount { text-align: right; }
+}

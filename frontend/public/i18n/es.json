@@ -12,6 +12,7 @@
     "reorderColumnsHint": "Arrastra para reordenar las columnas"
   },
   "nav": {
+    "household": "Hogar",
     "courses": "Servicios",
     "about": "Nosotros",
     "contact": "Contacto",
@@ -347,5 +348,171 @@
     "searchPlaceholder": "Escribe parte del nombre...",
     "searchHint": "Escribe al menos 2 caracteres para buscar",
     "noMatches": "No se encontraron coincidencias"
+  },
+  "household": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "deleteTitle": "Eliminar",
+    "deleteMessage": "¿Eliminar \"{{name}}\"?",
+    "empty": "Aún no hay nada aquí",
+    "all": "Todos",
+    "search": "Buscar texto",
+    "name": "Nombre",
+    "active": "Activo",
+    "inactive": "Inactivo",
+    "date": "Fecha",
+    "period": "Periodo",
+    "type": "Tipo",
+    "account": "Cuenta",
+    "fromAccount": "Cuenta de origen",
+    "toAccount": "Cuenta de destino",
+    "amount": "Valor",
+    "credit": "Valor crédito",
+    "currency": "Moneda",
+    "category": "Categoría",
+    "location": "Localización",
+    "event": "Evento",
+    "actor": "Gestor",
+    "description": "Descripción",
+    "comments": "Comentarios",
+    "status": "Estado",
+    "types": {
+      "Income": "Ingreso",
+      "Expense": "Gasto",
+      "Transfer": "Traslado",
+      "Loan": "Préstamo",
+      "Repayment": "Pago de préstamo",
+      "Adjustment": "Ajuste"
+    },
+    "typeHints": {
+      "Income": "Entra dinero",
+      "Expense": "Sale dinero",
+      "Transfer": "Mueve dinero sin crear deuda",
+      "Loan": "La cuenta de origen presta",
+      "Repayment": "La cuenta de origen devuelve",
+      "Adjustment": "Corrige una cuenta (+ o −)"
+    },
+    "statuses": {
+      "Pending": "Pendiente",
+      "Confirmed": "Confirmada"
+    },
+    "accountTypes": {
+      "Fund": "Fondo",
+      "Investment": "Inversión",
+      "Person": "Persona"
+    },
+    "accountTypeHints": {
+      "Fund": "Dinero reservado para un fin",
+      "Investment": "Por ejemplo, un CDT",
+      "Person": "Solo guarda deudas, no dinero"
+    },
+    "form": {
+      "missing": "Completa los campos obligatorios.",
+      "amountInvalid": "Revisa el valor.",
+      "farFromPeriod": "La fecha está lejos de este periodo",
+      "pending": "Pendiente: no contarla aún en los saldos",
+      "saveAndAdd": "Guardar y agregar otra"
+    },
+    "transactions": {
+      "title": "Transacciones",
+      "new": "Nueva transacción",
+      "edit": "Editar transacción",
+      "needAccount": "Primero crea una cuenta, en la pestaña Cuentas.",
+      "periodClosed": "El periodo está cerrado"
+    },
+    "accounts": {
+      "title": "Cuentas",
+      "new": "Nueva cuenta",
+      "edit": "Editar cuenta",
+      "total": "Dinero total",
+      "balance": "Saldo",
+      "debts": "Deudas",
+      "isOwed": "le deben",
+      "owes": "debe",
+      "person": "Persona registrada"
+    },
+    "periods": {
+      "title": "Periodos",
+      "hint": "Un periodo cerrado no se puede modificar hasta reabrirlo.",
+      "pending": "pendientes",
+      "difference": "Diferencia",
+      "Open": "Abierto",
+      "Closed": "Cerrado",
+      "close": "Cerrar",
+      "reopen": "Reabrir",
+      "closeTitle": "Cerrar periodo",
+      "closeMessage": "¿Cerrar {{period}}? Sus transacciones no se podrán modificar mientras esté cerrado.",
+      "reopenTitle": "Reabrir periodo",
+      "reopenMessage": "¿Reabrir {{period}}? Sus transacciones se podrán modificar de nuevo."
+    },
+    "reports": {
+      "title": "Reportes",
+      "spending": "Ingresos y gastos",
+      "debts": "Quién le debe a quién",
+      "range": "Periodos",
+      "last12": "Últimos 12 meses",
+      "everything": "Todo",
+      "custom": "Elegir desde y hasta",
+      "from": "Desde",
+      "to": "Hasta",
+      "groupBy": "Agrupar por",
+      "income": "Ingresos",
+      "expenses": "Gastos",
+      "other": "Otros",
+      "otherHint": "Traslados, préstamos, distribuciones y ajustes",
+      "change": "Cambio en el dinero",
+      "changeHint": "Ingresos − gastos + otros",
+      "byMonth": "Por mes",
+      "by": {
+        "Category": "Por categoría",
+        "Event": "Por evento",
+        "Period": "Por periodo",
+        "Location": "Por localización",
+        "Actor": "Por gestor",
+        "Account": "Por cuenta"
+      },
+      "perMonth": "Promedio mensual",
+      "none": {
+        "Category": "Sin categoría",
+        "Event": "Sin evento",
+        "Location": "Sin localización",
+        "Actor": "Sin gestor"
+      },
+      "debtsHint": "Deudas confirmadas a hoy. Los pagos ya están descontados.",
+      "debtor": "Debe",
+      "creditor": "Le deben",
+      "unknown": "Sin registrar",
+      "noDebts": "Nadie debe nada"
+    },
+    "import": {
+      "title": "Importar",
+      "hint": "Archivo de Excel (.xlsx). Las filas ya importadas se omiten, así que puedes importar el mismo archivo otra vez cuando crezca.",
+      "choose": "Elegir archivo",
+      "preview": "Vista previa",
+      "done": "Importado",
+      "summary": "{{rows}} filas en el archivo: {{added}} nuevas, {{existing}} ya importadas. Transacciones: {{transactions}}.",
+      "periods": "Periodos que se cierran",
+      "notes": "Filas para revisar",
+      "row": "Fila",
+      "skipped": "no se importa",
+      "actors": "¿Quién es cada persona?",
+      "nobody": "Dejar en blanco",
+      "newPerson": "Registrar a \"{{name}}\"",
+      "actorRows": "{{count}} filas",
+      "run": "Importar {{count}} filas",
+      "view": "Ver transacciones",
+      "accountsHint": "Totales de las filas nuevas. Deben coincidir con tu hoja.",
+      "new": "nuevo"
+    },
+    "setup": {
+      "title": "Listas",
+      "categories": "Categorías",
+      "locations": "Localizaciones",
+      "events": "Eventos",
+      "newName": "Nuevo nombre",
+      "add": "Agregar"
+    }
   }
 }

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="NotFound" xml:space="preserve">
+    <value>This record no longer exists.</value>
+  </data>
+  <data name="Conflict" xml:space="preserve">
+    <value>Someone else changed or deleted this record. Reload it and try again.</value>
+  </data>
+  <data name="NameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="NameTaken" xml:space="preserve">
+    <value>"{0}" already exists.</value>
+  </data>
+  <data name="InUse" xml:space="preserve">
+    <value>This is used by existing transactions, so it cannot be deleted. Deactivate it instead.</value>
+  </data>
+  <data name="CurrencyNotFound" xml:space="preserve">
+    <value>Choose a currency.</value>
+  </data>
+  <data name="PersonNotFound" xml:space="preserve">
+    <value>The chosen person does not exist.</value>
+  </data>
+  <data name="AccountTypeLocked" xml:space="preserve">
+    <value>This account already has transactions, so its currency cannot change and it cannot become (or stop being) a person account.</value>
+  </data>
+  <data name="AccountNotFound" xml:space="preserve">
+    <value>Choose an account.</value>
+  </data>
+  <data name="AccountInactive" xml:space="preserve">
+    <value>The account "{0}" is inactive.</value>
+  </data>
+  <data name="TargetAccountRequired" xml:space="preserve">
+    <value>Choose the target account.</value>
+  </data>
+  <data name="SameAccount" xml:space="preserve">
+    <value>The two accounts must be different.</value>
+  </data>
+  <data name="CurrencyMismatch" xml:space="preserve">
+    <value>The two accounts must use the same currency.</value>
+  </data>
+  <data name="AmountNotPositive" xml:space="preserve">
+    <value>The amount must be greater than zero.</value>
+  </data>
+  <data name="AmountTooLarge" xml:space="preserve">
+    <value>The amount is too large.</value>
+  </data>
+  <data name="AdjustmentEmpty" xml:space="preserve">
+    <value>Enter a value, a credit value, or both.</value>
+  </data>
+  <data name="PersonAccountHasNoCash" xml:space="preserve">
+    <value>A person account only holds debts: use the credit value.</value>
+  </data>
+  <data name="PersonAccountOnlyDebts" xml:space="preserve">
+    <value>A person account only accepts loans, repayments and adjustments.</value>
+  </data>
+  <data name="DescriptionRequired" xml:space="preserve">
+    <value>Enter a description.</value>
+  </data>
+  <data name="CategoryRequired" xml:space="preserve">
+    <value>Choose a category.</value>
+  </data>
+  <data name="CatalogItemNotAvailable" xml:space="preserve">
+    <value>The chosen category, location or event is not available.</value>
+  </data>
+  <data name="DateInvalid" xml:space="preserve">
+    <value>Check the date: the year is not valid.</value>
+  </data>
+  <data name="PeriodInvalid" xml:space="preserve">
+    <value>The period is not valid.</value>
+  </data>
+  <data name="PeriodClosed" xml:space="preserve">
+    <value>The period {0} is closed. Reopen it, or choose another one.</value>
+  </data>
+  <data name="PeriodHasPending" xml:space="preserve">
+    <value>This period still has pending transactions. Confirm, move or delete them first.</value>
+  </data>
+  <data name="ImportFileInvalid" xml:space="preserve">
+    <value>The file could not be read. Choose an Excel file (.xlsx).</value>
+  </data>
+  <data name="ImportColumnsMissing" xml:space="preserve">
+    <value>The first sheet is missing these columns: {0}.</value>
+  </data>
+  <data name="ImportRowIncomplete" xml:space="preserve">
+    <value>The account or the value is missing.</value>
+  </data>
+  <data name="ImportPeriodClosed" xml:space="preserve">
+    <value>Its period is already closed in the app. Reopen it to import this row.</value>
+  </data>
+  <data name="ImportCurrency" xml:space="preserve">
+    <value>Only amounts in COP can be imported.</value>
+  </data>
+  <data name="ImportDateCorrected" xml:space="preserve">
+    <value>The date "{0}" is not valid; {1} is used.</value>
+  </data>
+  <data name="ImportOtherAccount" xml:space="preserve">
+    <value>Other account in the spreadsheet: {0}</value>
+  </data>
+</root>

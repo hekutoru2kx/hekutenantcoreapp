@@ -1,0 +1,77 @@
+// Income is blue and expense orange everywhere. light-dark() follows the app's own theme switch.
+:host {
+  --income: light-dark(#257de0, #338ced);
+  --expense: light-dark(#f47230, #e76624);
+  --line: var(--mat-sys-outline-variant);
+}
+
+.fields { margin: 16px 0; }
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+
+  strong { display: block; font-size: 22px; font-weight: 500; }
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+
+  &.income { background: var(--income); }
+  &.expense { background: var(--expense); }
+}
+
+.legend { display: flex; gap: 16px; margin-bottom: 12px; }
+
+.chart { display: flex; padding-top: 8px; }
+
+.axis {
+  position: relative;
+  flex: 0 0 52px;
+  height: 200px;
+  margin-top: 1px;
+
+  span { position: absolute; right: 8px; transform: translateY(50%); }
+}
+
+// Many months scroll sideways inside the chart; the amounts on the left stay in view.
+.plot { flex: 1; min-width: 0; overflow-x: auto; padding-top: 1px; }
+.months { position: relative; display: flex; min-width: fit-content; }
+.grid { position: absolute; inset: 0 0 auto; height: 200px; pointer-events: none; }
+.grid span { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+
+.month {
+  position: relative;
+  flex: 1 0 46px;
+  text-decoration: none;
+  text-align: center;
+
+  &:hover, &:focus-visible { background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent); }
+}
+
+.bars {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 2px;
+  height: 200px;
+
+  span { width: 35%; max-width: 24px; border-radius: 4px 4px 0 0; }
+  .income { background: var(--income); }
+  .expense { background: var(--expense); }
+}
+
+.month .muted { display: block; padding: 4px 0; }
+
+.report-table {
+  th, td { border-bottom: 1px solid var(--line); }
+  a { color: inherit; }
+  .bar-cell { width: 30%; min-width: 90px; }
+}
+
+.bar { height: 12px; border-radius: 0 4px 4px 0; background: var(--expense); }
