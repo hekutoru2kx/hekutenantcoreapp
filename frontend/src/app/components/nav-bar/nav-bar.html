@@ -140,13 +140,6 @@
         <span>{{ 'nav.profile' | transloco }}</span>
       </a>
 
-      @if (auth.currentUser()?.tenantId && auth.hasClaim('LedgerPermission', 'Read')) {
-        <a mat-menu-item routerLink="/household">
-          <mat-icon>account_balance_wallet</mat-icon>
-          <span>{{ 'nav.household' | transloco }}</span>
-        </a>
-      }
-
       <!-- Tenant scope: bounded contexts a tenant Admin/staff can reach -->
       @if (auth.hasClaim('EmployeesPermission', 'Read') || auth.hasClaim('PersonsPermission', 'Read')) {
         <button mat-menu-item [matMenuTriggerFor]="identityOrganizationMenu" appSubmenuAlign>

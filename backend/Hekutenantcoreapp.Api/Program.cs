@@ -19,7 +19,6 @@ using Hekutenantcoreapp.Domain.Enums.Permissions;
 using Hekutenantcoreapp.Domain.Catalogs;
 using Hekutenantcoreapp.Domain.Entities;
 using Hekutenantcoreapp.Domain.Models;
-using Hekutenantcoreapp.Infrastructure.Household;
 using Hekutenantcoreapp.Infrastructure.Logging;
 using Serilog;
 using Serilog.Events;
@@ -140,8 +139,6 @@ builder.Services.AddScoped<IGeographyRepository, GeographyRepository>();
 //Person Service and Repository
 builder.Services.AddScoped<IPersonService, PersonService>();
 builder.Services.AddScoped<IPersonRepository, PersonRepository>();
-//Household module (home ledger); shown only when Modules:Household is true, see OptionalModuleCatalog
-builder.Services.AddHousehold();
 //Tenant Service and Repository
 builder.Services.AddScoped<ITenantService, TenantService>();
 builder.Services.AddScoped<ITenantRepository, TenantRepository>();

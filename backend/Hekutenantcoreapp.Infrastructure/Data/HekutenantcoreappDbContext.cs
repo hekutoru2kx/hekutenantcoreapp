@@ -3,13 +3,11 @@ using Hekutenantcoreapp.Domain.Common;
 using Hekutenantcoreapp.Domain.Entities;
 using Hekutenantcoreapp.Domain.Enums;
 using Hekutenantcoreapp.Domain.Catalogs;
-using Hekutenantcoreapp.Infrastructure.Household;
 using Hekutenantcoreapp.Infrastructure.Identity;
 using Hekutenantcoreapp.Infrastructure.Logging;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -21,9 +19,6 @@ public class HekutenantcoreappDbContext : IdentityDbContext<ApplicationUser>
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ICategoryLogger _categoryLogger;
-
-    // Turned off by bulk operations, which write one summary line instead of one per record.
-    internal bool LogEachChange { get; set; } = true;
 
     public DbSet<Person> Persons => Set<Person>();
     public DbSet<DeletedAccount> DeletedAccounts => Set<DeletedAccount>();
@@ -90,8 +85,6 @@ public class HekutenantcoreappDbContext : IdentityDbContext<ApplicationUser>
         // separate registration anywhere.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HekutenantcoreappDbContext).Assembly);
 
-        modelBuilder.ApplyHousehold();
-
         // Reportable enum lookup tables — see ReportableEnumCatalog. Table name and key are
         // configured generically here; the FK from a specific entity's column into one of
         // these tables is still configured explicitly in that entity's own Configurations/
@@ -127,7 +120,6 @@ public class HekutenantcoreappDbContext : IdentityDbContext<ApplicationUser>
         // call sites (resolving a user's own tenant memberships/roles, and bootstrap seeding).
         // Skip TPH subtypes (entityType.BaseType != null) — EF only allows a query filter on the
         // root entity type of a hierarchy; the root's filter already applies to subtype queries.
-        // The filter has a name so an entity can have others next to it, see QueryFilterNames.
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
             if (!typeof(ITenantScoped).IsAssignableFrom(entityType.ClrType)) continue;
@@ -139,7 +131,7 @@ public class HekutenantcoreappDbContext : IdentityDbContext<ApplicationUser>
             var method = typeof(HekutenantcoreappDbContext)
                 .GetMethod(nameof(BuildTenantFilter), BindingFlags.NonPublic | BindingFlags.Static)!
                 .MakeGenericMethod(entityType.ClrType);
-            modelBuilder.Entity(entityType.ClrType).HasQueryFilter(QueryFilterNames.Tenant, (LambdaExpression)method.Invoke(null, new object[] { this })!);
+            modelBuilder.Entity(entityType.ClrType).HasQueryFilter((LambdaExpression)method.Invoke(null, new object[] { this })!);
         }
 
         // Npgsql maps DateTime -> "timestamp with time zone" by default, which requires
@@ -211,12 +203,6 @@ public class HekutenantcoreappDbContext : IdentityDbContext<ApplicationUser>
             entry.Entity.TenantId = CurrentTenantId;
         }
 
-        foreach (var entry in ChangeTracker.Entries<IVersioned>())
-        {
-            if (entry.State == EntityState.Added) entry.Entity.Version = 1;
-            else if (entry.State == EntityState.Modified) entry.Entity.Version++;
-        }
-
         // New tenants get an opaque blob-storage-partition slug automatically (see
         // Tenant.StoragePrefix / TenantContentPartitionResolver) — covers every construction
         // site (admin-created, the startup default tenant, tests) with no per-call-site wiring.
@@ -231,22 +217,16 @@ public class HekutenantcoreappDbContext : IdentityDbContext<ApplicationUser>
         // is when an Added row's real database-generated Id first becomes available.
         var businessLogSnapshots = ChangeTracker.Entries<AuditableEntity>()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
-            .Select(e => new BusinessLogPlanner.EntrySnapshot(e, IsBeingSoftDeleted(e) ? EntityState.Deleted : e.State, e.Entity.GetType().Name, e.Entity as IAggregateItem))
+            .Select(e => new BusinessLogPlanner.EntrySnapshot(e, e.State, e.Entity.GetType().Name, e.Entity as IAggregateItem))
             .ToList();
 
         var result = await base.SaveChangesAsync(cancellationToken);
-
-        if (!LogEachChange) return result;
 
         foreach (var line in BusinessLogPlanner.Plan(businessLogSnapshots))
             _categoryLogger.Log(LogCategory.Business, LogLevel.Information, line);
 
         return result;
     }
-
-    // Marking a record as deleted is an update for the database, but the log should say "deleted".
-    private static bool IsBeingSoftDeleted(EntityEntry entry) =>
-        entry.State == EntityState.Modified && entry.Entity is ISoftDeletable { IsDeleted: true };
 
     // Short, lowercase, unambiguous alphabet — this is a URL/blob-path segment, not something a
     // person reads or types, so entropy density matters more than eyeballability. 12 chars over

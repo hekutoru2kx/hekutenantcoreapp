@@ -49,7 +49,4 @@ export const routes: Routes = [
   // Organization (Tenant)
   { path: 'admin/organization/employees', component: EmployeeManagement, canActivate: [authGuard, tenantGuard, claimGuard('EmployeesPermission', 'Read')] },
   { path: 'admin/organization/persons', component: PersonManagement, canActivate: [authGuard, tenantGuard, claimGuard('PersonsPermission', 'Read')] },
-
-  // Household (Tenant, optional module)
-  { path: 'household', loadChildren: () => import('./household/household.routes').then((m) => m.householdRoutes) },
 ];

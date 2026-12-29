@@ -55,11 +55,12 @@ export class TenantForm implements OnInit, OnChanges {
   states = signal<StateDto[]>([]);
   cities = signal<CityDto[]>([]);
 
-  tenantTypes = ['Clinic', 'Hospital', 'Lab', 'Other'];
+  // The backend's TenantType; each one needs a tenants.type_* text.
+  tenantTypes = ['Standard', 'Enterprise', 'Other'];
 
   form = this.fb.group({
     name: ['', Validators.required],
-    tenantType: ['Clinic'],
+    tenantType: ['Standard'],
     countryId: [null as number | null],
     stateId: [null as number | null],
     cityId: [null as number | null],
@@ -88,7 +89,7 @@ export class TenantForm implements OnInit, OnChanges {
 
     this.form.patchValue({
       name: data.name,
-      tenantType: data.tenantType || 'Clinic',
+      tenantType: data.tenantType || 'Standard',
       countryId: data.countryId || null,
       stateId: data.stateId || null,
       cityId: data.cityId || null,

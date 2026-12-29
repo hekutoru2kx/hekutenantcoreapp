@@ -1,89 +1,10 @@
 # Tasks
 
 Single source of truth for this project's tasks. Structure is shared across the whole
-family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind): **Pending** = queued work,
+family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind, vivendappserver): **Pending** = queued work,
 **Deferred** = intentionally postponed with a stated trigger, **Done** = shipped.
 
 ## Pending
-
-- [ ] **Household module: home ledger, offline mobile app and home management (one tenant = one household)** — requested 2026-12-28. Built first in hekucoreapp and ported here in phase 4 (2026-12-28). A change in the module goes to both repos. The user confirmed phase 4 (commit a4ba35c) in production on 2026-12-28: the menu depends on the role, every tab opens, and an account of one tenant is not visible in the other.
-  **Decision 2026-12-29 (user):** VivendApp becomes an independent project with its own multi-tenant server, database and Azure address. It is the immediate next task; the details and open questions are in `D:\vivendapp\TASKS.md`. Don't start phase 7 here before that.
-  **Decisions (user, 2026-12-28):**
-  - Built inside the two cores, not as new projects, because each new project would need its own database. It is a separate module (`Household` folders) that can be switched off or removed.
-  - Mobile: one Angular + Capacitor app, **VivendApp** (own repo, own folder), that works with both backends, with SQLite on the phone.
-  - Everyone in the household sees every account for now. Private accounts are wanted later (phase 9).
-  - Accounts are funds, investments and people, as in the user's spreadsheet. An optional "paid with" (bank or card) can come later.
-  - No saved distribution template: the split of the common account is done by hand, its percentages change, and money may stay in it.
-  - No photos on transactions, so `ContentItem.OwnerId` stays an `int`.
-  - The spreadsheet (`HMAccounting.xlsx`) is a guide to the data. Cleaning it up is not a goal.
-
-  **How it works:**
-  - A transaction has one entry per account touched, each with cash and credit. A loan moves cash and records the debt; paying it back is the same operation in the other direction. A person's account holds debts only.
-  - Amounts are whole minor units (cents). Balances are always added up, never stored.
-  - The period (`202612`) is chosen by the user; it is often not the month of the date. Only closed periods have a row, and a closed one accepts no changes.
-  - Ready for offline use: ids created by the client, soft delete, and a version that goes up on every save (an old copy gets a 409).
-
-  **Phases:**
-  - [x] 1. Ledger in hekucoreapp: accounts, categories, locations, events, periods (close and reopen), transactions, balances, web screens.
-  - [x] 2. Import of the spreadsheet, in hekucoreapp (2026-12-28; its `TASKS.md` explains how it works).
-  - [x] 3. Reports, in hekucoreapp (2026-12-28; its `TASKS.md` explains how they work).
-  - [x] 4. Port to hekutenantcoreapp, this repo. Checked 2026-12-28 on a throwaway database: the real spreadsheet imported into two households, each matching the sheet in all 248 account-period pairs, and every attempt to read, change or use the other household's records refused.
-  - [x] 5. Sync API and phone sessions, in both cores (2026-12-28; see "Sync" and "Phone sessions" below). Checked on a throwaway PostgreSQL with the real spreadsheet imported into two households: 8 writers at once while a phone downloads and nothing is missed; the same change sent 6 times at once is saved once; the balances computed from the download match the server. Nothing of the other household is downloaded or changed. (commit c1914ac) Confirmed by the user in production with VivendApp on a real phone (2026-12-29): signing in, choosing the household and syncing.
-  - [ ] 6. VivendApp for Android ("Rules for the mobile app" below), used next to the spreadsheet for one full period before retiring it. Built and checked in the emulator (6a–6c, 2026-12-28, commits 1bbfd7f and 1224c5c of its repo; details in the `TASKS.md` of its repo). Left: 6d, that full period, by the user.
-  - [ ] 7. Home management, each with API, web and mobile: vehicle fuel log (price per gallon, gallons, odometer km, total paid; shows km per gallon and creates the expense); vehicle maintenance history; budgets; recurring payments (created as pending transactions); shopping lists and shopping templates.
-  - [ ] 8. VivendApp for iOS (moved after home management by the user, 2026-12-28). Building it needs macOS (a Mac or a cloud build), and distribution needs a paid Apple Developer account.
-  - [ ] 9. Private accounts. Affects balances, lists and sync: an account that becomes private must also disappear from the other phones.
-
-  **Different from hekucoreapp:**
-  - Every ledger table has `tenant_id`. Names are unique per household, and so are the periods (key: `code` + `tenant_id`). `currencies` is shared.
-  - The query filters have names (`QueryFilterNames`). To include deleted records use `IgnoreQueryFilters([QueryFilterNames.SoftDelete])`; without a name it would show other households' data too.
-  - The key of an imported row includes the household, so two households can import the same spreadsheet.
-  - A new `LedgerPeriod` needs its `TenantId` set by hand, because it is part of the key.
-  - The user's own person comes from `Person.UserId` in the current tenant.
-  - `LedgerTenantIsolationTests` covers all of this and fails if a new table of the module forgets the tenant.
-
-  **Importing the spreadsheet:**
-  - Choosing the file shows a preview and saves nothing. It creates the accounts, categories, locations, events and people that are missing, and closes the periods whose rows are all CERRADO.
-  - The user chooses who each "Gestor" is: an existing person, a new one, or nobody.
-  - Two rows become one transfer or loan only when that gives exactly the same amounts; otherwise each row stays on its own.
-  - Importing the file again adds only the new rows. A row is recognised by its content (not its status), so a row **changed in the sheet** after importing comes in as a new one: correct it in the app instead.
-  - Rows for a period that is already closed in the app are skipped and listed. All or nothing: if something fails, nothing is saved.
-  - Dates that look wrong but are valid (about 42 with a different year from their period) are kept as they are.
-
-  **Reports:**
-  - Confirmed transactions only. "Other" is money moved without being income or expense: transfers, loans, adjustments and the shares paid out from the common account ("Distribución"). Income − expenses + other is always the real change in the money.
-  - Who owes whom: the total of each account is certain; who the other account is comes from loans. Rows imported without the other account are matched when the amounts allow it (`LedgerDebts`), otherwise the report says "not recorded".
-
-  **Sync** (`api/household/ledger/sync/changes`):
-  - Every save gives each changed record the next change number, from one counter row per household (`ledger_change_counters`) that stays locked until the save ends. That way numbers appear in order and a phone can't skip one. Always save through `HouseholdServiceBase.SaveAsync`; a record saved another way gets no number.
-  - `GET ?after=N&limit=500` returns what changed after N, deleted records included, in pages (`hasMore`). `reset` = the phone's number is from another database: it must drop its copy and use this answer as a start.
-  - `POST` receives up to 200 changes, each saved on its own: `Applied`, `Conflict` (someone else changed it first) or `Rejected` with a `code` (`PeriodClosed`, `NameTaken`…). A repeated `changeId` is recognised (`ledger_synced_changes`) and answered as saved. After one change of a record fails, the later ones of that record in the same request are rejected too.
-  - 400 = never send it again; 401 = sign in or refresh; 500 = temporary, try later.
-
-  **Phone sessions** (`device_sessions`, not part of the module):
-  - `login` and `google` with a `deviceName` also return a `refreshToken`. `POST api/auth/refresh` exchanges it for a new access token and a new refresh token. It lasts 90 days since the last use. The web app does not use this.
-  - The previous token is still accepted, because an answer can get lost. An older one ends the session, because it may have been copied.
-  - The profile page lists the phones and can sign one out; it stops working at once. Changing or resetting the password signs out all of them.
-  - A phone stays in the tenant chosen with `select-tenant`. If the user loses access to it, the next refresh returns no tenant and the list of the others; it never moves to another one by itself.
-
-  **Rules for the mobile app (phase 6):**
-  - One refresh at a time, and save the new refresh token before using the access token. Only a 401 signs the person out.
-  - Send the pending changes in order, then download. Remove a change from the queue only after its answer.
-  - A second edit made offline is based on the version the first one will leave (version + 1).
-  - A page can mention a record that comes in a later page, so store them without strict references until `hasMore` is false.
-  - Keep the copy and the queue separate per server and per tenant: before syncing, compare `tenantId` of the last sign-in or refresh with the tenant of the copy.
-  - The app's origin is not the server's: it needs CORS or Capacitor's native HTTP.
-
-  **Turn it on:** `Modules:Household` = `true` (in Azure: `Modules__Household`), for the whole app, not per tenant. It is `false` in `appsettings.json` and `true` in Development. When off, `TokenService` leaves the ledger permissions out of every token. Changes apply from the next sign-in. The Admin of each tenant gets the permissions at startup; other members need `HouseholdRole`, which appears after "restore default roles" in System → Identity → Roles. A SuperAdmin can open any household.
-
-  **Remove it from a fork:** delete the `Household` folders (Domain, Application, Infrastructure, Api/Controllers, Tests) and `frontend/src/app/household`; then remove `LedgerPermission` (enum, `PermissionCatalog`, `DefaultRoleCatalog`, `OptionalModuleCatalog`), `ApplyHousehold()` in the DbContext, `AddHousehold()` in `Program.cs`, the `household` route, menu link and i18n texts, and add a migration that drops the tables. Phone sessions can stay: they are independent of the module.
-
-  **Limits today:** a transfer or loan needs two accounts in the same currency. The transaction's currency is its account's.
-
-- [ ] **Bug: a tenant can only be created with the type "Other"** — found by the user in production, 2026-12-28. The type list shows `tenants.type_Clinic` instead of a name.
-  Cause: `frontend/src/app/components/tenant-form/tenant-form.ts` (lines 58, 62 and 91) still offers gestamind's types (`Clinic`, `Hospital`, `Lab`, `Other`, with `Clinic` as default), while the backend's `TenantType` and the translations have `Standard`, `Enterprise` and `Other`.
-  It is more than a wrong label: saving with Clinic, Hospital or Lab fails, because `TenantRepository` cannot read that value. Workaround: choose "Other".
-  Fix: offer `Standard`, `Enterprise` and `Other`, with `Standard` as default, and add a test that every type offered has a translation.
 
 - [ ] **Production checks waiting for test data (low priority)** — found 2026-12-27. **Decision 2026-12-27 (user): keep this visible, but it is not a priority; more test data is needed first.** These changes were deployed on 2026-12-27 and pass their automated tests, but nobody has confirmed them by hand in production: A role still works on its expiry day and stops the day after.
 
@@ -107,6 +28,10 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind): **Pending** = queue
 
 
 ## Done
+
+- [x] **Done: the `Household` module was removed (2026-12-29)** — decision by the user the same day: it lives only in VivendApp's own server (`D:\vivendappserver`), and this project goes back to being a template. Its data was not moved, also by decision: the spreadsheet is imported there again. The migration `RemoveHousehold` drops the 10 tables, the `LedgerPermission` permissions and `HouseholdRole`. Everything only the module used went with it (optional modules, record versions, soft delete in the log). Phone sessions (`device_sessions`, "Phones" in the profile) stay, because they don't depend on it. The module's old plan is in this file's git history, and the current one in `TASKS.md` of vivendappserver.
+
+- [x] **Fixed: a tenant could only be created with the type "Other" (2026-12-29)** — the form still offered gestamind's types. It now offers `Standard`, `Enterprise` and `Other`, and `tenant-form.spec.ts` checks that each one has a text. Same fix as in vivendappserver.
 
 - [x] **Done: the last three click-only links can open in a new tab (2026-12-27, commit 6d2a90a)** — decision by the user the same day. "Go to sign in" and "Back to sign in" on the confirm-email page, and "Resend" on the sign-in page. Same in all 4 repos.
 

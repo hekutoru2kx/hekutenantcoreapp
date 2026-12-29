@@ -12,7 +12,6 @@
     "reorderColumnsHint": "Drag to reorder columns"
   },
   "nav": {
-    "household": "Household",
     "courses": "Services",
     "about": "About",
     "contact": "Contact",
@@ -300,7 +299,7 @@
     "phone": "Phone",
     "phoneExtension": "Extension",
     "alternativePhone": "Alternative Phone",
-    "email":"E-mail",
+    "email": "E-mail",
     "address": "Address",
     "postalCode": "Postal Code",
     "gender_Male": "Male",
@@ -356,171 +355,5 @@
     "signOut": "Sign out",
     "signOutMessage": "\"{{name}}\" will have to sign in again. Changes it has not sent yet stay on the phone.",
     "cancel": "Cancel"
-  },
-  "household": {
-    "save": "Save",
-    "cancel": "Cancel",
-    "edit": "Edit",
-    "delete": "Delete",
-    "deleteTitle": "Delete",
-    "deleteMessage": "Delete \"{{name}}\"?",
-    "empty": "Nothing here yet",
-    "all": "All",
-    "search": "Search text",
-    "name": "Name",
-    "active": "Active",
-    "inactive": "Inactive",
-    "date": "Date",
-    "period": "Period",
-    "type": "Type",
-    "account": "Account",
-    "fromAccount": "From account",
-    "toAccount": "To account",
-    "amount": "Amount",
-    "credit": "Credit value",
-    "currency": "Currency",
-    "category": "Category",
-    "location": "Location",
-    "event": "Event",
-    "actor": "Done by",
-    "description": "Description",
-    "comments": "Comments",
-    "status": "Status",
-    "types": {
-      "Income": "Income",
-      "Expense": "Expense",
-      "Transfer": "Transfer",
-      "Loan": "Loan",
-      "Repayment": "Loan repayment",
-      "Adjustment": "Adjustment"
-    },
-    "typeHints": {
-      "Income": "Money comes in",
-      "Expense": "Money goes out",
-      "Transfer": "Moves money for good",
-      "Loan": "The source account lends",
-      "Repayment": "The source account pays back",
-      "Adjustment": "Corrects one account (+ or −)"
-    },
-    "statuses": {
-      "Pending": "Pending",
-      "Confirmed": "Confirmed"
-    },
-    "accountTypes": {
-      "Fund": "Fund",
-      "Investment": "Investment",
-      "Person": "Person"
-    },
-    "accountTypeHints": {
-      "Fund": "Money set aside for a purpose",
-      "Investment": "For example, a term deposit",
-      "Person": "Only holds debts, no money"
-    },
-    "form": {
-      "missing": "Fill in the required fields.",
-      "amountInvalid": "Check the amount.",
-      "farFromPeriod": "The date is far from this period",
-      "pending": "Pending: do not count it in the balances yet",
-      "saveAndAdd": "Save and add another"
-    },
-    "transactions": {
-      "title": "Transactions",
-      "new": "New transaction",
-      "edit": "Edit transaction",
-      "needAccount": "Create an account first, in the Accounts tab.",
-      "periodClosed": "The period is closed"
-    },
-    "accounts": {
-      "title": "Accounts",
-      "new": "New account",
-      "edit": "Edit account",
-      "total": "Total money",
-      "balance": "Balance",
-      "debts": "Debts",
-      "isOwed": "is owed",
-      "owes": "owes",
-      "person": "Registered person"
-    },
-    "periods": {
-      "title": "Periods",
-      "hint": "A closed period cannot be changed until it is reopened.",
-      "pending": "pending",
-      "difference": "Difference",
-      "Open": "Open",
-      "Closed": "Closed",
-      "close": "Close",
-      "reopen": "Reopen",
-      "closeTitle": "Close period",
-      "closeMessage": "Close {{period}}? Its transactions cannot be changed while it is closed.",
-      "reopenTitle": "Reopen period",
-      "reopenMessage": "Reopen {{period}}? Its transactions can be changed again."
-    },
-    "reports": {
-      "title": "Reports",
-      "spending": "Income and expenses",
-      "debts": "Who owes whom",
-      "range": "Periods",
-      "last12": "Last 12 months",
-      "everything": "Everything",
-      "custom": "Choose from and to",
-      "from": "From",
-      "to": "To",
-      "groupBy": "Group by",
-      "income": "Income",
-      "expenses": "Expenses",
-      "other": "Other",
-      "otherHint": "Transfers, loans, distributions and adjustments",
-      "change": "Change in the money",
-      "changeHint": "Income − expenses + other",
-      "byMonth": "By month",
-      "by": {
-        "Category": "By category",
-        "Event": "By event",
-        "Period": "By period",
-        "Location": "By location",
-        "Actor": "By person",
-        "Account": "By account"
-      },
-      "perMonth": "Monthly average",
-      "none": {
-        "Category": "No category",
-        "Event": "No event",
-        "Location": "No location",
-        "Actor": "Nobody"
-      },
-      "debtsHint": "Confirmed debts as of today. Payments are already subtracted.",
-      "debtor": "Owes",
-      "creditor": "Is owed",
-      "unknown": "Not recorded",
-      "noDebts": "Nobody owes anything"
-    },
-    "import": {
-      "title": "Import",
-      "hint": "Excel file (.xlsx). Rows already imported are skipped, so you can import the same file again as it grows.",
-      "choose": "Choose file",
-      "preview": "Preview",
-      "done": "Imported",
-      "summary": "{{rows}} rows in the file: {{added}} new, {{existing}} already imported. Transactions: {{transactions}}.",
-      "periods": "Periods to close",
-      "notes": "Rows to check",
-      "row": "Row",
-      "skipped": "not imported",
-      "actors": "Who is each person?",
-      "nobody": "Leave blank",
-      "newPerson": "Register \"{{name}}\"",
-      "actorRows": "{{count}} rows",
-      "run": "Import {{count}} rows",
-      "view": "View transactions",
-      "accountsHint": "Totals of the new rows. They must match your spreadsheet.",
-      "new": "new"
-    },
-    "setup": {
-      "title": "Lists",
-      "categories": "Categories",
-      "locations": "Locations",
-      "events": "Events",
-      "newName": "New name",
-      "add": "Add"
-    }
   }
 }
