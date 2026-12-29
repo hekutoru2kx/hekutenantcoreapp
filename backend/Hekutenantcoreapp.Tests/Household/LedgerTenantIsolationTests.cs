@@ -40,6 +40,16 @@ public class LedgerTenantIsolationTests
         return new(context, Localizer, new LedgerAccountService(context, Localizer));
     }
 
+    private LedgerSyncService Sync(int? tenantId)
+    {
+        var context = Context(tenantId);
+        var (accounts, catalogs) = (new LedgerAccountService(context, Localizer), new LedgerCatalogService(context, Localizer));
+        return new(context, Localizer, NullCategoryLogger.Instance, accounts, catalogs, new LedgerTransactionService(context, Localizer, accounts, catalogs));
+    }
+
+    private async Task<LedgerSyncChangeResult> SendAsync(int tenantId, LedgerSyncChange change) =>
+        Assert.Single(await Sync(tenantId).ApplyAsync([change], _ => true));
+
     private sealed record Seeded(Guid Account, Guid Category, LedgerTransactionResult Transaction);
 
     // The same names in both households, on purpose.
@@ -172,6 +182,55 @@ public class LedgerTenantIsolationTests
     }
 
     [Fact]
+    public async Task A_Phone_Downloads_Only_Its_Household()
+    {
+        var ours = await SeedAsync(Ours, 1000);
+        var theirs = await SeedAsync(Theirs, 70);
+        await Transactions(Theirs).DeleteAsync(theirs.Transaction.Id, 1);
+
+        var result = await Sync(Ours).GetChangesAsync(0, 500, "user");
+        Assert.Equal(ours.Transaction.Id, Assert.Single(result.Transactions).Id);
+        Assert.Equal(ours.Account, Assert.Single(result.Accounts).Id);
+        Assert.Equal(ours.Category, Assert.Single(result.Categories).Id);
+        // Each household counts its own changes, so the numbers don't tell how much the other one does.
+        Assert.Equal((3, 4), (result.LastChange, (await Sync(Theirs).GetChangesAsync(0, 500, "user")).LastChange));
+        Assert.Empty((await Sync(null).GetChangesAsync(0, 500, "user")).Transactions);
+    }
+
+    [Fact]
+    public async Task A_Phone_Cannot_Change_Another_Households_Records()
+    {
+        var ours = await SeedAsync(Ours, 1000);
+        var theirs = await SeedAsync(Theirs, 70);
+        LedgerSyncChange Change(Guid id, Guid account, Guid category, int version) => new()
+        {
+            ChangeId = Guid.NewGuid(), Kind = LedgerSyncKind.Transaction, Id = id, Version = version, Transaction = Expense(account, category, 5)
+        };
+
+        Assert.Equal((LedgerSyncStatus.Conflict, "NotFound"), Outcome(await SendAsync(Ours, Change(theirs.Transaction.Id, ours.Account, ours.Category, 1))));
+        Assert.Equal((LedgerSyncStatus.Rejected, "AccountNotFound"), Outcome(await SendAsync(Ours, Change(Guid.NewGuid(), theirs.Account, ours.Category, 0))));
+
+        // Deleting what isn't there counts as done, but theirs stays.
+        await SendAsync(Ours, new() { ChangeId = Guid.NewGuid(), Kind = LedgerSyncKind.Transaction, Id = theirs.Transaction.Id, Version = 1, Delete = true });
+        Assert.Equal(70, (await Transactions(Theirs).GetByIdAsync(theirs.Transaction.Id))!.Amount);
+
+        static (LedgerSyncStatus, string?) Outcome(LedgerSyncChangeResult result) => (result.Status, result.Code);
+    }
+
+    [Fact]
+    public async Task A_Change_Received_From_Another_Household_Is_Not_Taken_As_Ours()
+    {
+        LedgerSyncChange Category() => new()
+        {
+            ChangeId = new Guid("11111111-1111-1111-1111-111111111111"), Kind = LedgerSyncKind.Category, Id = Guid.NewGuid(), Item = new() { Name = "Hogar" }
+        };
+        await SendAsync(Theirs, Category());
+        await SendAsync(Ours, Category());
+
+        Assert.Single(await Catalogs(Ours).GetAllAsync(LedgerCatalog.Categories));
+    }
+
+    [Fact]
     public async Task Without_A_Household_Nothing_Is_Shown_Or_Saved()
     {
         await SeedAsync(Ours, 1000);
@@ -191,10 +250,11 @@ public class LedgerTenantIsolationTests
         var entities = context.Model.GetEntityTypes().Where(e => e.ClrType.Namespace == typeof(LedgerAccount).Namespace).ToList();
 
         Assert.Equal(["Currency"], entities.Where(e => !typeof(ITenantScoped).IsAssignableFrom(e.ClrType)).Select(e => e.ClrType.Name));
+        Type[] hasNoDeletedMark = [typeof(LedgerPeriod), typeof(LedgerChangeCounter), typeof(LedgerSyncedChange)];
         foreach (var entity in entities.Where(e => e.ClrType != typeof(Currency)))
         {
             Assert.NotNull(entity.FindDeclaredQueryFilter(QueryFilterNames.Tenant));
-            Assert.Equal(typeof(LedgerPeriod) != entity.ClrType, entity.FindDeclaredQueryFilter(QueryFilterNames.SoftDelete) != null);
+            Assert.Equal(!hasNoDeletedMark.Contains(entity.ClrType), entity.FindDeclaredQueryFilter(QueryFilterNames.SoftDelete) != null);
         }
     }
 }

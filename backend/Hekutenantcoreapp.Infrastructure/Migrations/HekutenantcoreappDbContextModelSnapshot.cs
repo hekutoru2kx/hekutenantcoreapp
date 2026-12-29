@@ -365,6 +365,64 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
                     b.ToTable("deleted_accounts");
                 });
 
+            modelBuilder.Entity("Hekutenantcoreapp.Domain.Entities.DeviceSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DeviceName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("device_name");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTime>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<string>("PreviousTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("previous_token_hash");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<int?>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("TokenHash")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("device_sessions");
+                });
+
             modelBuilder.Entity("Hekutenantcoreapp.Domain.Entities.Employee", b =>
                 {
                     b.Property<int>("Id")
@@ -1201,6 +1259,10 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<long>("ChangeNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_number");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1271,6 +1333,8 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
 
                     b.HasIndex("UpdatedAt");
 
+                    b.HasIndex("TenantId", "ChangeNumber");
+
                     b.HasIndex("TenantId", "Name")
                         .IsUnique()
                         .HasFilter("is_deleted = false");
@@ -1283,6 +1347,10 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<long>("ChangeNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_number");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -1335,11 +1403,30 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
 
                     b.HasIndex("UpdatedAt");
 
+                    b.HasIndex("TenantId", "ChangeNumber");
+
                     b.HasIndex("TenantId", "Name")
                         .IsUnique()
                         .HasFilter("is_deleted = false");
 
                     b.ToTable("ledger_categories");
+                });
+
+            modelBuilder.Entity("Hekutenantcoreapp.Domain.Household.Entities.LedgerChangeCounter", b =>
+                {
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<long>("LastNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_number");
+
+                    b.HasKey("TenantId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("ledger_change_counters");
                 });
 
             modelBuilder.Entity("Hekutenantcoreapp.Domain.Household.Entities.LedgerEntry", b =>
@@ -1389,6 +1476,10 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<long>("ChangeNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_number");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1439,6 +1530,8 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
                     b.HasIndex("CreatedAt");
 
                     b.HasIndex("UpdatedAt");
+
+                    b.HasIndex("TenantId", "ChangeNumber");
 
                     b.HasIndex("TenantId", "Name")
                         .IsUnique()
@@ -1453,6 +1546,10 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<long>("ChangeNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_number");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1503,6 +1600,8 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
                     b.HasIndex("CreatedAt");
 
                     b.HasIndex("UpdatedAt");
+
+                    b.HasIndex("TenantId", "ChangeNumber");
 
                     b.HasIndex("TenantId", "Name")
                         .IsUnique()
@@ -1520,6 +1619,10 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
                     b.Property<int>("TenantId")
                         .HasColumnType("integer")
                         .HasColumnName("tenant_id");
+
+                    b.Property<long>("ChangeNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_number");
 
                     b.Property<DateTime?>("ClosedAt")
                         .HasColumnType("timestamp with time zone")
@@ -1558,11 +1661,40 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
 
                     b.HasIndex("CreatedAt");
 
-                    b.HasIndex("TenantId");
-
                     b.HasIndex("UpdatedAt");
 
+                    b.HasIndex("TenantId", "ChangeNumber");
+
                     b.ToTable("ledger_periods");
+                });
+
+            modelBuilder.Entity("Hekutenantcoreapp.Domain.Household.Entities.LedgerSyncedChange", b =>
+                {
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("ChangeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("change_id");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<Guid>("RecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("record_id");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("TenantId", "ChangeId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("ledger_synced_changes");
                 });
 
             modelBuilder.Entity("Hekutenantcoreapp.Domain.Household.Entities.LedgerTransaction", b =>
@@ -1578,6 +1710,10 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
                     b.Property<Guid?>("CategoryId")
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
+
+                    b.Property<long>("ChangeNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("change_number");
 
                     b.Property<string>("Comments")
                         .HasMaxLength(2000)
@@ -1666,6 +1802,8 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
                     b.HasIndex("LocationId");
 
                     b.HasIndex("UpdatedAt");
+
+                    b.HasIndex("TenantId", "ChangeNumber");
 
                     b.HasIndex("TenantId", "Date");
 
@@ -1927,6 +2065,20 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
                     b.Navigation("StoredFile");
                 });
 
+            modelBuilder.Entity("Hekutenantcoreapp.Domain.Entities.DeviceSession", b =>
+                {
+                    b.HasOne("Hekutenantcoreapp.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Hekutenantcoreapp.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Hekutenantcoreapp.Domain.Entities.Employee", b =>
                 {
                     b.HasOne("Hekutenantcoreapp.Domain.Entities.Tenant", "Tenant")
@@ -2121,6 +2273,15 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Hekutenantcoreapp.Domain.Household.Entities.LedgerChangeCounter", b =>
+                {
+                    b.HasOne("Hekutenantcoreapp.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Hekutenantcoreapp.Domain.Household.Entities.LedgerEntry", b =>
                 {
                     b.HasOne("Hekutenantcoreapp.Domain.Household.Entities.LedgerAccount", "Account")
@@ -2165,6 +2326,15 @@ namespace Hekutenantcoreapp.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("Hekutenantcoreapp.Domain.Household.Entities.LedgerPeriod", b =>
+                {
+                    b.HasOne("Hekutenantcoreapp.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Hekutenantcoreapp.Domain.Household.Entities.LedgerSyncedChange", b =>
                 {
                     b.HasOne("Hekutenantcoreapp.Domain.Entities.Tenant", null)
                         .WithMany()

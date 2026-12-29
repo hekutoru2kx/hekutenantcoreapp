@@ -349,6 +349,14 @@
     "searchHint": "Escribe al menos 2 caracteres para buscar",
     "noMatches": "No se encontraron coincidencias"
   },
+  "devices": {
+    "title": "Teléfonos",
+    "hint": "Donde tu sesión sigue abierta",
+    "lastUsed": "Último uso: {{date}}",
+    "signOut": "Cerrar sesión",
+    "signOutMessage": "\"{{name}}\" tendrá que iniciar sesión de nuevo. Los cambios que aún no ha enviado se quedan en el teléfono.",
+    "cancel": "Cancelar"
+  },
   "household": {
     "save": "Guardar",
     "cancel": "Cancelar",

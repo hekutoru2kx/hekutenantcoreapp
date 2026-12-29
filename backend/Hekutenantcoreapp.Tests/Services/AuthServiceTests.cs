@@ -56,6 +56,52 @@ public class AuthServiceTests
         _appSettingsRepository.Object,
         new PassThroughUnitOfWork());
 
+    private void SetupPhoneUser(params TenantSummaryResult[] tenants)
+    {
+        _userRepository.Setup(r => r.GetUserInfoAsync("user-1"))
+            .ReturnsAsync(("user1", (IList<string>)new List<string>(), false, "azure", "es", (int?)null));
+        _userRepository.Setup(r => r.GetProfileAsync("user-1")).ReturnsAsync(new UserProfileResult { Email = "user@example.com" });
+        _tenantMembershipRepository.Setup(r => r.GetMembershipTenantsForUserAsync("user-1")).ReturnsAsync(tenants.ToList());
+        _userTenantRoleRepository.Setup(r => r.GetRoleNamesAsync("user-1", It.IsAny<int>())).ReturnsAsync(new List<string>());
+    }
+
+    [Fact]
+    public async Task IssueForDeviceAsync_Stays_In_The_Tenant_Of_The_Phone()
+    {
+        SetupPhoneUser(new() { Id = 5, Name = "One" }, new() { Id = 6, Name = "Two" });
+        var session = Guid.NewGuid();
+
+        var result = await CreateService().IssueForDeviceAsync("user-1", 6, session);
+
+        Assert.Equal((6, "Two"), (result.TenantId, result.TenantName));
+        _tokenService.Verify(t => t.GenerateTokenAsync(It.Is<GenerateTokenRequest>(r => r.TenantId == 6 && r.DeviceSessionId == session)));
+    }
+
+    [Fact]
+    public async Task IssueForDeviceAsync_Never_Moves_The_Phone_To_Another_Tenant_By_Itself()
+    {
+        // Not even when only one is left.
+        SetupPhoneUser(new TenantSummaryResult { Id = 5, Name = "One" });
+
+        var result = await CreateService().IssueForDeviceAsync("user-1", 6, Guid.NewGuid());
+
+        Assert.Null(result.TenantId);
+        Assert.Equal(5, Assert.Single(result.AvailableTenants).Id);
+    }
+
+    [Fact]
+    public async Task SelectTenantAsync_Keeps_The_Token_Tied_To_The_Phone()
+    {
+        SetupPhoneUser();
+        _tenantMembershipRepository.Setup(r => r.GetStatusAsync("user-1", 5))
+            .ReturnsAsync(Hekutenantcoreapp.Domain.Enums.TenantMembershipStatus.Active);
+        var session = Guid.NewGuid();
+
+        await CreateService().SelectTenantAsync("user-1", 5, session);
+
+        _tokenService.Verify(t => t.GenerateTokenAsync(It.Is<GenerateTokenRequest>(r => r.TenantId == 5 && r.DeviceSessionId == session)));
+    }
+
     [Fact]
     public async Task SelectTenantAsync_Throws_For_NonMember_NonSuperAdmin()
     {

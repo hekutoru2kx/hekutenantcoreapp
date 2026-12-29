@@ -132,6 +132,8 @@ public class UserRepository : IUserRepository
 
         user.MustChangePassword = false;
         await _userManager.UpdateAsync(user);
+        // Whoever had the old password may have signed in on a phone.
+        await _context.RevokeDeviceSessionsAsync(userId);
     }
 
     public async Task<UserProfileResult> GetProfileAsync(string userId)

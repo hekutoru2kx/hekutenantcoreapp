@@ -96,4 +96,13 @@
   <data name="ImportOtherAccount" xml:space="preserve">
     <value>Other account in the spreadsheet: {0}</value>
   </data>
+  <data name="SyncChangeInvalid" xml:space="preserve">
+    <value>This change is incomplete or not valid.</value>
+  </data>
+  <data name="SyncNotAllowed" xml:space="preserve">
+    <value>You don't have permission to make this change.</value>
+  </data>
+  <data name="SyncEarlierChangeFailed" xml:space="preserve">
+    <value>An earlier change to the same record could not be saved.</value>
+  </data>
 </root>

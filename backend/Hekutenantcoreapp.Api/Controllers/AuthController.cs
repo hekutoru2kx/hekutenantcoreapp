@@ -1,6 +1,8 @@
 using Hekutenantcoreapp.Application.DTOs;
 using Hekutenantcoreapp.Application.Interfaces;
+using Hekutenantcoreapp.Domain.Constants;
 using Hekutenantcoreapp.Domain.Enums;
+using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Domain.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
@@ -15,13 +17,15 @@ namespace Hekutenantcoreapp.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly IDeviceSessionService _deviceSessions;
     private readonly IMultiTenantSettingsService _multiTenantSettingsService;
     private readonly IConfiguration _configuration;
     private readonly ICategoryLogger _categoryLogger;
 
-    public AuthController(IAuthService authService, IMultiTenantSettingsService multiTenantSettingsService, IConfiguration configuration, ICategoryLogger categoryLogger)
+    public AuthController(IAuthService authService, IDeviceSessionService deviceSessions, IMultiTenantSettingsService multiTenantSettingsService, IConfiguration configuration, ICategoryLogger categoryLogger)
     {
         _authService = authService;
+        _deviceSessions = deviceSessions;
         _multiTenantSettingsService = multiTenantSettingsService;
         _configuration = configuration;
         _categoryLogger = categoryLogger;
@@ -69,6 +73,7 @@ public class AuthController : ControllerBase
         try
         {
             var result = await _authService.LoginAsync(dto.Email, dto.Password);
+            if (!string.IsNullOrWhiteSpace(dto.DeviceName)) result = await _deviceSessions.StartAsync(result.UserId, result.TenantId, dto.DeviceName);
             return Ok(MapToDto(result));
         }
         catch (Exception ex)
@@ -84,12 +89,31 @@ public class AuthController : ControllerBase
         try
         {
             var result = await _authService.LoginOrRegisterWithGoogleAsync(dto.IdToken, dto.TenantId);
+            if (!string.IsNullOrWhiteSpace(dto.DeviceName)) result = await _deviceSessions.StartAsync(result.UserId, result.TenantId, dto.DeviceName);
             return Ok(MapToDto(result));
         }
         catch (Exception ex)
         {
             _categoryLogger.LogCaught(nameof(AuthController), ex);
             return BadRequest(this.UserMessage(ex));
+        }
+    }
+
+    // A phone exchanges its refresh token for a new access token. 401: it has to sign in again; any
+    // other failure is temporary and must not sign it out.
+    [HttpPost("refresh")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Refresh(RefreshTokenDto dto)
+    {
+        try
+        {
+            return Ok(MapToDto(await _deviceSessions.RefreshAsync(dto.RefreshToken)));
+        }
+        catch (Exception ex)
+        {
+            _categoryLogger.LogCaught(nameof(AuthController), ex);
+            return StatusCode(ex is DeviceSessionEndedException ? StatusCodes.Status401Unauthorized : StatusCodes.Status500InternalServerError,
+                this.UserMessage(ex));
         }
     }
 
@@ -100,7 +124,8 @@ public class AuthController : ControllerBase
         try
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-            var result = await _authService.SelectTenantAsync(userId, dto.TenantId);
+            var result = await _authService.SelectTenantAsync(userId, dto.TenantId, DeviceSessionId);
+            await KeepTenantOnPhoneAsync(userId, dto.TenantId);
             return Ok(MapToDto(result));
         }
         catch (Exception ex)
@@ -117,7 +142,8 @@ public class AuthController : ControllerBase
         try
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-            var result = await _authService.JoinTenantAsPatientAsync(userId, dto.TenantId);
+            var result = await _authService.JoinTenantAsPatientAsync(userId, dto.TenantId, DeviceSessionId);
+            await KeepTenantOnPhoneAsync(userId, dto.TenantId);
             return Ok(MapToDto(result));
         }
         catch (Exception ex)
@@ -175,9 +201,18 @@ public class AuthController : ControllerBase
         }
     }
 
+    // Set when the request comes from a phone that stays signed in.
+    private Guid? DeviceSessionId => Guid.TryParse(User.FindFirstValue(DeviceClaims.SessionId), out var id) ? id : null;
+
+    private async Task KeepTenantOnPhoneAsync(string userId, int tenantId)
+    {
+        if (DeviceSessionId is { } sessionId) await _deviceSessions.SetTenantAsync(userId, sessionId, tenantId);
+    }
+
     private static AuthResponseDto MapToDto(AuthResult result) => new()
     {
         Token = result.Token,
+        RefreshToken = result.RefreshToken,
         Email = result.Email,
         UserName = result.UserName,
         MustChangePassword = result.MustChangePassword,

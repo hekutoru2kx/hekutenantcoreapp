@@ -5,7 +5,7 @@ namespace Hekutenantcoreapp.Domain.Household.Entities;
 
 // Base of every record a phone can create or change without network. The phone chooses the Id, a
 // deletion is only marked (so the other phones hear about it), and Version reveals conflicts.
-public abstract class HouseholdEntity : AuditableEntity, ITenantScoped, ISoftDeletable, IVersioned
+public abstract class HouseholdEntity : AuditableEntity, ITenantScoped, ISoftDeletable, IVersioned, IHouseholdChange
 {
     [Column("id")]
     public Guid Id { get; set; }
@@ -21,4 +21,7 @@ public abstract class HouseholdEntity : AuditableEntity, ITenantScoped, ISoftDel
 
     [Column("deleted_at")]
     public DateTime? DeletedAt { get; set; }
+
+    [Column("change_number")]
+    public long ChangeNumber { get; set; }
 }

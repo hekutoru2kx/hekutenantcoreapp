@@ -3,6 +3,8 @@ namespace Hekutenantcoreapp.Domain.Models;
 public class AuthResult
 {
     public string Token { get; set; } = string.Empty;
+    // Only for a phone that stays signed in, see DeviceSession.
+    public string? RefreshToken { get; set; }
     public string UserId { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string UserName { get; set; } = string.Empty;

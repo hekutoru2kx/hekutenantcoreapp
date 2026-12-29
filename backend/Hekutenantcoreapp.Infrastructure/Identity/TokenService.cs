@@ -1,4 +1,5 @@
 using Hekutenantcoreapp.Domain.Catalogs;
+using Hekutenantcoreapp.Domain.Constants;
 using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
@@ -37,6 +38,9 @@ public class TokenService : ITokenService
             new Claim(JwtRegisteredClaimNames.Email, request.Email),
             new Claim("userName", request.UserName)
         };
+
+        if (request.DeviceSessionId is { } sessionId)
+            claims.Add(new Claim(DeviceClaims.SessionId, sessionId.ToString()));
 
         if (request.TenantId.HasValue)
             claims.Add(new Claim("tenant_id", request.TenantId.Value.ToString()));

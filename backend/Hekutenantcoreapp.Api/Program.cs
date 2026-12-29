@@ -107,6 +107,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
 
 //User Config
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IDeviceSessionService, DeviceSessionService>();
 
 //Email Service
 // Requests only queue emails (outbox_emails table); EmailOutboxHostedService sends them.

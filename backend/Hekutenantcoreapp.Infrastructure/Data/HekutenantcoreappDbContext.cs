@@ -40,6 +40,7 @@ public class HekutenantcoreappDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<LoggingCategorySettings> LoggingCategorySettings => Set<LoggingCategorySettings>();
     public DbSet<LoggingRetentionSettings> LoggingRetentionSettings => Set<LoggingRetentionSettings>();
     public DbSet<OutboxEmail> OutboxEmails => Set<OutboxEmail>();
+    public DbSet<DeviceSession> DeviceSessions => Set<DeviceSession>();
 
     // App-wide, admin-configurable settings — singleton row, see AppSettings.
     public DbSet<AppSettings> AppSettings => Set<AppSettings>();

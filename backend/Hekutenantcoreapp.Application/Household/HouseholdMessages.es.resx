@@ -96,4 +96,13 @@
   <data name="ImportOtherAccount" xml:space="preserve">
     <value>Otra cuenta en la hoja: {0}</value>
   </data>
+  <data name="SyncChangeInvalid" xml:space="preserve">
+    <value>Este cambio está incompleto o no es válido.</value>
+  </data>
+  <data name="SyncNotAllowed" xml:space="preserve">
+    <value>No tienes permiso para hacer este cambio.</value>
+  </data>
+  <data name="SyncEarlierChangeFailed" xml:space="preserve">
+    <value>Un cambio anterior del mismo registro no se pudo guardar.</value>
+  </data>
 </root>

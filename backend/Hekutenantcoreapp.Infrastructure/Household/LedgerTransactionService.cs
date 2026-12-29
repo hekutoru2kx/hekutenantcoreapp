@@ -19,14 +19,13 @@ public class LedgerTransactionService(
     : HouseholdServiceBase(context, localizer), ILedgerTransactionService
 {
     public async Task<LedgerOptionsResult> GetOptionsAsync(string userId) => new(
-        await Context.Set<Currency>().OrderBy(c => c.Code).Select(c => new CurrencyResult(c.Code, c.DecimalDigits)).ToListAsync(),
+        await GetCurrenciesAsync(),
         await accounts.GetAllAsync(),
         await catalogs.GetAllAsync(LedgerCatalog.Categories),
         await catalogs.GetAllAsync(LedgerCatalog.Locations),
         await catalogs.GetAllAsync(LedgerCatalog.Events),
-        await Context.Persons.OrderBy(p => p.FirstName).ThenBy(p => p.LastName)
-            .Select(p => new LedgerActorResult(p.Id, (p.FirstName + " " + p.LastName).Trim())).ToListAsync(),
-        await Context.Persons.Where(p => p.UserId == userId).Select(p => (int?)p.Id).FirstOrDefaultAsync(),
+        await GetActorsAsync(),
+        await GetPersonIdAsync(userId),
         await Context.Set<LedgerPeriod>().Where(p => p.Status == LedgerPeriodStatus.Closed).Select(p => p.Code).ToListAsync());
 
     public async Task<PagedResult<LedgerTransactionResult>> GetPageAsync(LedgerTransactionQuery query)

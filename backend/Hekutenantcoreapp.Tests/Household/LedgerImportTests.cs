@@ -154,13 +154,13 @@ public class LedgerImportTests
     [Fact]
     public async Task Refuses_Files_It_Cannot_Read()
     {
-        var notExcel = await Assert.ThrowsAsync<UserMessageException>(() => Service().PreviewAsync(new MemoryStream([1, 2, 3])));
+        var notExcel = await Assert.ThrowsAnyAsync<UserMessageException>(() => Service().PreviewAsync(new MemoryStream([1, 2, 3])));
         Assert.Equal("ImportFileInvalid", notExcel.Message);
 
         var empty = new MemoryStream();
         using (var zip = new ZipArchive(empty, ZipArchiveMode.Create, leaveOpen: true)) zip.CreateEntry("other.txt");
         empty.Position = 0;
-        Assert.Equal("ImportFileInvalid", (await Assert.ThrowsAsync<UserMessageException>(() => Service().PreviewAsync(empty))).Message);
+        Assert.Equal("ImportFileInvalid", (await Assert.ThrowsAnyAsync<UserMessageException>(() => Service().PreviewAsync(empty))).Message);
     }
 
     [Theory]

@@ -32,7 +32,7 @@ public abstract class HouseholdControllerBase(ICategoryLogger categoryLogger) : 
         }
     }
 
-    private IActionResult Failed(Exception ex)
+    protected virtual IActionResult Failed(Exception ex)
     {
         categoryLogger.LogCaught(GetType().Name, ex);
         return ex is LedgerConflictException ? Conflict(ex.Message) : BadRequest(this.UserMessage(ex));

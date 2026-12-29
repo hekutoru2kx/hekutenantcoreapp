@@ -192,7 +192,7 @@ public class AuthService : IAuthService
         return result;
     }
 
-    public async Task<AuthResult> SelectTenantAsync(string userId, int tenantId)
+    public async Task<AuthResult> SelectTenantAsync(string userId, int tenantId, Guid? deviceSessionId = null)
     {
         var (userName, roles, mustChangePassword, preferredTheme, preferredLanguage, _) = await _userRepository.GetUserInfoAsync(userId);
         var isSuperAdmin = roles.Contains("SuperAdmin");
@@ -210,10 +210,10 @@ public class AuthService : IAuthService
 
         var profile = await _userRepository.GetProfileAsync(userId);
         var tenant = await _tenantRepository.GetTenantByIdAsync(tenantId);
-        return await MintTenantScopedTokenAsync(userId, profile.Email, userName, isSuperAdmin, mustChangePassword, preferredTheme, preferredLanguage, tenantId, tenant?.Name);
+        return await MintTenantScopedTokenAsync(userId, profile.Email, userName, isSuperAdmin, mustChangePassword, preferredTheme, preferredLanguage, tenantId, tenant?.Name, deviceSessionId: deviceSessionId);
     }
 
-    public async Task<AuthResult> JoinTenantAsPatientAsync(string userId, int tenantId)
+    public async Task<AuthResult> JoinTenantAsPatientAsync(string userId, int tenantId, Guid? deviceSessionId = null)
     {
         if (!await _tenantRepository.IsActiveTenantAsync(tenantId))
             throw new UserMessageException(_localizer["TenantNotActive"]);
@@ -229,7 +229,25 @@ public class AuthService : IAuthService
         var (userName, roles, mustChangePassword, preferredTheme, preferredLanguage, _) = await _userRepository.GetUserInfoAsync(userId);
         var profile = await _userRepository.GetProfileAsync(userId);
         var tenant = await _tenantRepository.GetTenantByIdAsync(tenantId);
-        return await MintTenantScopedTokenAsync(userId, profile.Email, userName, roles.Contains("SuperAdmin"), mustChangePassword, preferredTheme, preferredLanguage, tenantId, tenant?.Name);
+        return await MintTenantScopedTokenAsync(userId, profile.Email, userName, roles.Contains("SuperAdmin"), mustChangePassword, preferredTheme, preferredLanguage, tenantId, tenant?.Name, deviceSessionId: deviceSessionId);
+    }
+
+    // Stays in the tenant the phone was working in. When the user can no longer enter it, the answer
+    // has no tenant and lists the others, like a sign-in: moving the phone to another one without
+    // asking could mix the data it keeps.
+    public async Task<AuthResult> IssueForDeviceAsync(string userId, int? tenantId, Guid deviceSessionId)
+    {
+        var (userName, roles, mustChangePassword, preferredTheme, preferredLanguage, defaultTenantId) = await _userRepository.GetUserInfoAsync(userId);
+        var isSuperAdmin = roles.Contains("SuperAdmin");
+        var email = (await _userRepository.GetProfileAsync(userId)).Email;
+        if (tenantId == null)
+            return await ResolveAndMintAsync(userId, email, userName, isSuperAdmin, mustChangePassword, preferredTheme, preferredLanguage, defaultTenantId, deviceSessionId);
+
+        var availableTenants = await GetAvailableTenantsAsync(userId);
+        var tenant = availableTenants.FirstOrDefault(t => t.Id == tenantId);
+        return await MintTenantScopedTokenAsync(
+            userId, email, userName, isSuperAdmin, mustChangePassword, preferredTheme, preferredLanguage,
+            tenant?.Id, tenant?.Name, tenant == null ? availableTenants : null, deviceSessionId);
     }
 
     public async Task<IList<TenantSummaryResult>> GetAvailableTenantsAsync(string userId)
@@ -251,7 +269,7 @@ public class AuthService : IAuthService
     // today's picker flow — the safety valve that means nobody is ever fully locked out.
     private async Task<AuthResult> ResolveAndMintAsync(
         string userId, string email, string userName, bool isSuperAdmin, bool mustChangePassword, string preferredTheme, string preferredLanguage,
-        int? personalDefaultTenantId)
+        int? personalDefaultTenantId, Guid? deviceSessionId = null)
     {
         var availableTenants = isSuperAdmin
             ? await _tenantRepository.GetActiveTenantSummariesAsync()
@@ -261,7 +279,7 @@ public class AuthService : IAuthService
         {
             return await MintTenantScopedTokenAsync(
                 userId, email, userName, isSuperAdmin, mustChangePassword, preferredTheme, preferredLanguage,
-                availableTenants[0].Id, availableTenants[0].Name);
+                availableTenants[0].Id, availableTenants[0].Name, deviceSessionId: deviceSessionId);
         }
 
         var settings = await _multiTenantSettingsRepository.GetSettingsAsync();
@@ -275,18 +293,19 @@ public class AuthService : IAuthService
             {
                 return await MintTenantScopedTokenAsync(
                     userId, email, userName, isSuperAdmin, mustChangePassword, preferredTheme, preferredLanguage,
-                    resolved.Id, resolved.Name);
+                    resolved.Id, resolved.Name, deviceSessionId: deviceSessionId);
             }
         }
 
         return await MintTenantScopedTokenAsync(
             userId, email, userName, isSuperAdmin, mustChangePassword, preferredTheme, preferredLanguage,
-            null, null, availableTenants);
+            null, null, availableTenants, deviceSessionId);
     }
 
     private async Task<AuthResult> MintTenantScopedTokenAsync(
         string userId, string email, string userName, bool isSuperAdmin, bool mustChangePassword, string preferredTheme, string preferredLanguage,
-        int? tenantId, string? tenantName = null, IList<TenantSummaryResult>? availableTenants = null)
+        int? tenantId, string? tenantName = null, IList<TenantSummaryResult>? availableTenants = null,
+        Guid? deviceSessionId = null)
     {
         var roleNames = new List<string>();
         if (isSuperAdmin) roleNames.Add("SuperAdmin");
@@ -300,7 +319,8 @@ public class AuthService : IAuthService
             Email = email,
             UserName = userName,
             Roles = roleNames,
-            TenantId = tenantId
+            TenantId = tenantId,
+            DeviceSessionId = deviceSessionId
         });
 
         var settings = await _multiTenantSettingsRepository.GetSettingsAsync();
