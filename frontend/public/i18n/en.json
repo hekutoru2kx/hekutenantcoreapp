@@ -165,7 +165,10 @@
     "tenants": {
       "title": "Tenant Management",
       "create": "New Tenant",
-      "edit": "Edit Tenant"
+      "edit": "Edit Tenant",
+      "delete": "Delete",
+      "deleteTitle": "Delete Tenant",
+      "confirmDelete": "Delete \"{{name}}\"? Its members lose access to it. This can't be undone."
     },
     "multiTenantSettings": {
       "title": "Multi-Tenant Settings",

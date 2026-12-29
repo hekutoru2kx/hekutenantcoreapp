@@ -28,6 +28,9 @@ public class TenantService : ITenantService
     public async Task UpdateTenantAsync(int tenantId, UpsertTenantRequest request) =>
         await _repository.UpdateTenantAsync(tenantId, request);
 
+    public async Task DeleteTenantAsync(int tenantId) =>
+        await _repository.DeleteTenantAsync(tenantId);
+
     public async Task<IList<TenantSummaryResult>> GetActiveTenantSummariesAsync(string? search = null) =>
         await _repository.GetActiveTenantSummariesAsync(search);
 }

@@ -97,6 +97,11 @@
             <mat-icon>edit</mat-icon>
           </button>
         }
+        @if (canDeleteTenant()) {
+          <button mat-icon-button [matTooltip]="'admin.tenants.delete' | transloco" (click)="deleteTenant(tenant)">
+            <mat-icon>delete</mat-icon>
+          </button>
+        }
       </td>
     </ng-container>
 

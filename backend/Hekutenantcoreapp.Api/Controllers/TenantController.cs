@@ -118,6 +118,22 @@ public class TenantController : ControllerBase
         }
     }
 
+    [HttpDelete("{id}")]
+    [Authorize(Policy = nameof(TenantsPermission) + "." + nameof(TenantsPermission.Delete))]
+    public async Task<IActionResult> DeleteTenant(int id)
+    {
+        try
+        {
+            await _tenantService.DeleteTenantAsync(id);
+            return Ok();
+        }
+        catch (Exception ex)
+        {
+            _categoryLogger.LogCaught(nameof(TenantController), ex);
+            return BadRequest(this.UserMessage(ex));
+        }
+    }
+
     private static TenantDto MapToDto(TenantResult tenant) => new()
     {
         Id = tenant.Id,

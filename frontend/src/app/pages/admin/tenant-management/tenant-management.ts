@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
@@ -18,6 +19,7 @@ import { TenantManagement as TenantManagementService, TenantItem } from '../../.
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { LatestRequest } from '../../../shared/latest-request';
 import { TenantForm, TenantFormData } from '../../../components/tenant-form/tenant-form';
+import { ConfirmDialog } from '../../../components/confirm-dialog/confirm-dialog';
 import { ColumnReorder } from '../../../components/column-reorder/column-reorder';
 import { DataTableController } from '../../../shared/data-table-controller';
 
@@ -50,6 +52,7 @@ export class TenantManagement implements OnInit {
   private destroyRef = inject(DestroyRef);
   private listRequest = new LatestRequest();
   private transloco = inject(TranslocoService);
+  private dialog = inject(MatDialog);
 
   editingTenantFormData = signal<TenantFormData | null>(null);
   tenants = signal<TenantItem[]>([]);
@@ -153,12 +156,40 @@ export class TenantManagement implements OnInit {
     this.editingTenant.set(null);
   }
 
+  // The server refuses it, and says why, if the tenant is active, is the default one or has data.
+  deleteTenant(tenant: TenantItem): void {
+    this.errorMessage.set(null);
+    this.dialog.open(ConfirmDialog, {
+      data: {
+        title: this.transloco.translate('admin.tenants.deleteTitle'),
+        message: this.transloco.translate('admin.tenants.confirmDelete', { name: tenant.name }),
+        confirmLabel: this.transloco.translate('admin.tenants.delete'),
+        cancelLabel: this.transloco.translate('persons.cancel')
+      }
+    }).afterClosed().subscribe((confirmed) => {
+      if (!confirmed) return;
+
+      this.tenantService.deleteTenant(tenant.id).subscribe({
+        next: () => {
+          if (this.editingTenant()?.id === tenant.id) this.onTenantCancelled();
+          if (this.tenants().length === 1 && this.table.pageIndex > 0) this.table.pageIndex--;
+          this.loadTenants();
+        },
+        error: (err) => this.errorMessage.set(err.error || this.transloco.translate('common.deleteError'))
+      });
+    });
+  }
+
   canCreateTenant(): boolean {
     return this.auth.hasClaim('TenantsPermission', 'Create');
   }
 
   canUpdateTenant(): boolean {
     return this.auth.hasClaim('TenantsPermission', 'Update');
+  }
+
+  canDeleteTenant(): boolean {
+    return this.auth.hasClaim('TenantsPermission', 'Delete');
   }
 
   toFormData(tenant: TenantItem): TenantFormData {

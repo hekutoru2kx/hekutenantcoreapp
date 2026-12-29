@@ -98,4 +98,8 @@ export class TenantManagement {
   updateTenant(id: number, data: UpsertTenantRequest): Observable<void> {
     return this.http.put<void>(`${this.apiUrl}/${id}`, data);
   }
+
+  deleteTenant(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  }
 }

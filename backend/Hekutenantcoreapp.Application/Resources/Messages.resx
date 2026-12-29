@@ -208,4 +208,16 @@
   <data name="DeviceSessionEnded" xml:space="preserve">
     <value>Your session has ended. Sign in again.</value>
   </data>
+  <data name="TenantDeleteCurrent" xml:space="preserve">
+    <value>You are working in this tenant. Switch to another one before deleting it.</value>
+  </data>
+  <data name="TenantDeleteDefault" xml:space="preserve">
+    <value>This is the default tenant, so it can't be deleted.</value>
+  </data>
+  <data name="TenantDeleteActive" xml:space="preserve">
+    <value>Deactivate the tenant before deleting it.</value>
+  </data>
+  <data name="TenantDeleteHasData" xml:space="preserve">
+    <value>This tenant has data, so it can't be deleted. It can stay deactivated.</value>
+  </data>
 </root>

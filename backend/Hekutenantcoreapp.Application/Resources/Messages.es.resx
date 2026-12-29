@@ -208,4 +208,16 @@
   <data name="DeviceSessionEnded" xml:space="preserve">
     <value>Tu sesión terminó. Inicia sesión de nuevo.</value>
   </data>
+  <data name="TenantDeleteCurrent" xml:space="preserve">
+    <value>Estás trabajando en esta entidad. Cambia a otra antes de eliminarla.</value>
+  </data>
+  <data name="TenantDeleteDefault" xml:space="preserve">
+    <value>Esta es la entidad predeterminada, así que no se puede eliminar.</value>
+  </data>
+  <data name="TenantDeleteActive" xml:space="preserve">
+    <value>Desactiva la entidad antes de eliminarla.</value>
+  </data>
+  <data name="TenantDeleteHasData" xml:space="preserve">
+    <value>Esta entidad tiene datos, así que no se puede eliminar. Puede quedarse desactivada.</value>
+  </data>
 </root>

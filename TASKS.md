@@ -24,10 +24,17 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind, vivendappserver): **
 
 ## Deferred — intentional, revisit on trigger
 
+- [ ] **Dedicated email account for the whole family**, with its own app password, replacing the personal Gmail one (`Email__*` in every Azure app). Decision 2026-12-29 (user): the current password stays until then, although part of it was shown in a work session. _Trigger: before the first of the projects is used for real._
+
 - [ ] **Screen for failed emails** — emails that could not be sent after 5 attempts stay in `outbox_emails` with status `Failed` and the reason, and write an error to the system log. There is no screen to list or resend them. The body is erased on failure, so resending would mean creating the email again. _Trigger: failed emails happen often enough to need one._
 
 
 ## Done
+
+- [x] **Tenants can be deleted (2026-12-29)**: Sistema → Plataforma → Entidades. Same in gestamind, hekutenantcoreapp and vivendappserver.
+  - Only a deactivated tenant without data. Its memberships and role assignments go with it. Any other `ITenantScoped` record stops it, also those of entities added later.
+  - Refused: the one the user is working in, and the default one (in the settings page or in `DefaultTenantName`, which would create it again at the next start).
+  - The system log keeps its lines. Checked through the API on a throwaway PostgreSQL.
 
 - [x] **Done: the `Household` module was removed (2026-12-29)** — decision by the user the same day: it lives only in VivendApp's own server (`D:\vivendappserver`), and this project goes back to being a template. Its data was not moved, also by decision: the spreadsheet is imported there again. The migration `RemoveHousehold` drops the 10 tables, the `LedgerPermission` permissions and `HouseholdRole`. Everything only the module used went with it (optional modules, record versions, soft delete in the log). Phone sessions (`device_sessions`, "Phones" in the profile) stay, because they don't depend on it. The module's old plan is in this file's git history, and the current one in `TASKS.md` of vivendappserver.
 

@@ -165,7 +165,10 @@
     "tenants": {
       "title": "Gestión de entidades",
       "create": "Nueva entidad",
-      "edit": "Editar entidad"
+      "edit": "Editar entidad",
+      "delete": "Eliminar",
+      "deleteTitle": "Eliminar entidad",
+      "confirmDelete": "¿Eliminar \"{{name}}\"? Sus miembros pierden el acceso a ella. No se puede deshacer."
     },
     "multiTenantSettings": {
       "title": "Configuración Multi-Tenant",

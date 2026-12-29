@@ -1,10 +1,13 @@
+using System.Reflection;
 using Hekutenantcoreapp.Domain.Exceptions;
 using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
+using Hekutenantcoreapp.Domain.Common;
 using Hekutenantcoreapp.Domain.Entities;
 using Hekutenantcoreapp.Domain.Models;
 using Hekutenantcoreapp.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Localization;
 using Hekutenantcoreapp.Domain.Enums;
 
@@ -15,9 +18,19 @@ public class TenantRepository : ITenantRepository
     private readonly HekutenantcoreappDbContext _context;
     private readonly IStringLocalizer<Messages> _localizer;
     private readonly ExportSettings _exportSettings;
+    private readonly IConfiguration _configuration;
 
-    public TenantRepository(HekutenantcoreappDbContext context, IStringLocalizer<Messages> localizer, ExportSettings exportSettings)
+    // Deleted together with their tenant: who has access. Any other
+    // ITenantScoped record is data, and stops the deletion.
+    private static readonly Type[] DeletedWithTenant =
+    [
+        typeof(TenantMembership),
+        typeof(UserTenantRole),
+    ];
+
+    public TenantRepository(HekutenantcoreappDbContext context, IStringLocalizer<Messages> localizer, ExportSettings exportSettings, IConfiguration configuration)
     {
+        _configuration = configuration;
         _context = context;
         _localizer = localizer;
         _exportSettings = exportSettings;
@@ -110,6 +123,49 @@ public class TenantRepository : ITenantRepository
         UpdateFromRequest(tenant, request);
         await _context.SaveChangesAsync();
     }
+
+    public async Task DeleteTenantAsync(int tenantId)
+    {
+        var tenant = await _context.Tenants.FindAsync(tenantId)
+            ?? throw new UserMessageException(_localizer["TenantNotFound"]);
+
+        if (tenantId == _context.CurrentTenantId)
+            throw new UserMessageException(_localizer["TenantDeleteCurrent"]);
+        // The one in the configuration would be created again at the next start.
+        if (tenant.Name == _configuration["DefaultTenantName"]
+            || await _context.MultiTenantSettings.AnyAsync(s => s.DefaultTenantId == tenantId))
+            throw new UserMessageException(_localizer["TenantDeleteDefault"]);
+        if (tenant.IsActive)
+            throw new UserMessageException(_localizer["TenantDeleteActive"]);
+
+        var tenantScoped = _context.Model.GetEntityTypes()
+            .Where(t => t.BaseType == null && typeof(ITenantScoped).IsAssignableFrom(t.ClrType))
+            .Select(t => t.ClrType)
+            .ToList();
+
+        foreach (var type in tenantScoped.Except(DeletedWithTenant))
+            if (await RowsOf(type, tenantId).AnyAsync())
+                throw new UserMessageException(_localizer["TenantDeleteHasData"]);
+
+        foreach (var type in DeletedWithTenant)
+            _context.RemoveRange(await RowsOf(type, tenantId).ToListAsync());
+
+        foreach (var user in await _context.Users.Where(u => u.DefaultTenantId == tenantId).ToListAsync())
+            user.DefaultTenantId = null;
+
+        _context.Tenants.Remove(tenant);
+        await _context.SaveChangesAsync();
+    }
+
+    private IQueryable<ITenantScoped> RowsOf(Type type, int tenantId) =>
+        (IQueryable<ITenantScoped>)typeof(TenantRepository)
+            .GetMethod(nameof(RowsOfType), BindingFlags.NonPublic | BindingFlags.Instance)!
+            .MakeGenericMethod(type)
+            .Invoke(this, [tenantId])!;
+
+    // Without filters: it is about another tenant, and deleted records that are kept count too.
+    private IQueryable<ITenantScoped> RowsOfType<T>(int tenantId) where T : class, ITenantScoped =>
+        _context.Set<T>().IgnoreQueryFilters().Where(e => e.TenantId == tenantId);
 
     public async Task<IList<TenantSummaryResult>> GetActiveTenantSummariesAsync(string? search = null)
     {
