@@ -48,7 +48,7 @@ public class LedgerReportTests
         _context.AddRange(
             new LedgerAccount { Id = Common, Name = "Común", CurrencyCode = "COP" },
             new LedgerAccount { Id = Trips, Name = "Viajes", CurrencyCode = "COP" },
-            new LedgerAccount { Id = Friend, Name = "Maribel", CurrencyCode = "COP", Type = LedgerAccountType.Person },
+            new LedgerAccount { Id = Friend, Name = "Camila", CurrencyCode = "COP", Type = LedgerAccountType.Person },
             new LedgerCategory { Id = _food, Name = "Alimentación" },
             new LedgerEvent { Id = _beach, Name = "Cancún 2023" });
         Add(LedgerTransactionType.Income, 202601, 1000);
@@ -149,7 +149,7 @@ public class LedgerReportTests
     public async Task Debts_Come_With_Names()
     {
         await SeedAsync();
-        Assert.Equal([new LedgerDebtResult("COP", "Maribel", "Común", 70)], await Service().GetDebtsAsync());
+        Assert.Equal([new LedgerDebtResult("COP", "Camila", "Común", 70)], await Service().GetDebtsAsync());
     }
 
     private static List<LedgerDebt> Find(long common, long trips, long friend, params (Guid, Guid, long)[] loans) =>

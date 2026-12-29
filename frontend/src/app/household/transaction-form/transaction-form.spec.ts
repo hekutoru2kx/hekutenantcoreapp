@@ -11,7 +11,7 @@ const account = (id: string, extra: Partial<LedgerAccount> = {}): LedgerAccount 
 
 const options: LedgerOptions = {
   currencies: [{ code: 'COP', decimalDigits: 2 }, { code: 'USD', decimalDigits: 2 }],
-  accounts: [account('common'), account('trips'), account('old', { isActive: false }), account('usd', { currencyCode: 'USD' }), account('mary', { type: 'Person' })],
+  accounts: [account('common'), account('trips'), account('old', { isActive: false }), account('usd', { currencyCode: 'USD' }), account('laura', { type: 'Person' })],
   categories: [{ id: 'food', version: 1, name: 'Food', isActive: true }],
   locations: [], events: [], actors: [{ personId: 7, name: 'Me' }], currentPersonId: 7, closedPeriods: [],
 };
@@ -59,13 +59,13 @@ describe('TransactionForm', () => {
     expect(ids(form.accounts())).toEqual(['common', 'trips', 'usd']);
 
     form.form.patchValue({ type: 'Loan', accountId: 'common' });
-    expect(ids(form.accounts())).toContain('mary');
-    expect(ids(form.targets())).toEqual(['trips', 'mary']);
+    expect(ids(form.accounts())).toContain('laura');
+    expect(ids(form.targets())).toEqual(['trips', 'laura']);
   });
 
   it('accepts a negative adjustment with only a credit value', async () => {
     await create();
-    form.form.patchValue({ type: 'Adjustment', accountId: 'mary', credit: '-3.000.000', description: 'Paid back' });
+    form.form.patchValue({ type: 'Adjustment', accountId: 'laura', credit: '-3.000.000', description: 'Paid back' });
     form.submit(false);
 
     expect(saved[0].data).toMatchObject({ amount: 0, credit: -300000000 });

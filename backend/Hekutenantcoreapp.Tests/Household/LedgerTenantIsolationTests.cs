@@ -147,7 +147,7 @@ public class LedgerTenantIsolationTests
         await AssertErrorAsync("PersonNotFound", () => Accounts(Ours).CreateAsync(
             new() { Name = "Ana", CurrencyCode = "COP", Type = LedgerAccountType.Person, PersonId = 2 }));
         await AssertErrorAsync("PersonNotFound", () => Import(Ours).ImportAsync(
-            LedgerImportTests.Sheet(LedgerImportTests.Lunch), [new() { Name = "Héctor", PersonId = 2 }]));
+            LedgerImportTests.Sheet(LedgerImportTests.Lunch), [new() { Name = "Andrés", PersonId = 2 }]));
     }
 
     [Fact]

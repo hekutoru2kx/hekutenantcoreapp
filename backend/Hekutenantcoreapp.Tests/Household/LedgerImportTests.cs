@@ -57,20 +57,20 @@ public class LedgerImportTests
         return file;
     }
 
-    internal const string Lunch = "Común|202601|Héctor||Alimentación|Medellín|Almuerzo|46030|-22500||CERRADO";
+    internal const string Lunch = "Común|202601|Andrés||Alimentación|Medellín|Almuerzo|46030|-22500||CERRADO";
 
     [Fact]
     public async Task Creates_The_Lists_And_Keeps_Every_Total()
     {
         var result = await Service().ImportAsync(Sheet(
             Lunch,
-            "Común|202601|Mary||alimentación|Cancún 2023|Cena|46031|-10000.005||CERRADO",
+            "Común|202601|Laura||alimentación|Cancún 2023|Cena|46031|-10000.005||CERRADO",
             "Común|202602|||Ingresos|General|Salario|46060|500000||",
             "Común|202602||Viajes|Distribución|General|Reparto|46061|-100000||",
             "Viajes|202602|||Distribución|General|Reparto|46061|100000||",
-            "IVA|202602||Maribel|Distribución|General|Préstamo|46062|3000|-3000|",
-            "Maribel|202602||IVA|Distribución|General|Préstamo|46062||3000|"),
-            [new() { Name = "Héctor", CreatePerson = true }]);
+            "IVA|202602||Camila|Distribución|General|Préstamo|46062|3000|-3000|",
+            "Camila|202602||IVA|Distribución|General|Préstamo|46062||3000|"),
+            [new() { Name = "Andrés", CreatePerson = true }]);
 
         Assert.Equal((7, 7, 5), (result.RowCount, result.NewRows, result.TransactionCount));
         Assert.Equal(["Alimentación", "Distribución", "Ingresos"], result.NewCategories);
@@ -84,13 +84,13 @@ public class LedgerImportTests
         Assert.Equal((36749999L, 0L, LedgerAccountType.Fund), Of("Común"));
         Assert.Equal((10000000L, 0L, LedgerAccountType.Fund), Of("Viajes"));
         Assert.Equal((300000L, -300000L, LedgerAccountType.Fund), Of("IVA"));
-        Assert.Equal((0L, 300000L, LedgerAccountType.Person), Of("Maribel"));
+        Assert.Equal((0L, 300000L, LedgerAccountType.Person), Of("Camila"));
 
         var page = await Transactions().GetPageAsync(new() { SortDirection = "asc" });
         Assert.Equal(["Almuerzo", "Cena", "Salario", "Reparto", "Préstamo"], page.Items.Select(t => t.Description));
-        Assert.Equal("Héctor", page.Items[0].ActorName);
+        Assert.Equal("Andrés", page.Items[0].ActorName);
         Assert.Null(page.Items[1].ActorName);
-        Assert.Equal(["Maribel", "IVA"], page.Items[4].Entries.Select(e => e.AccountName));
+        Assert.Equal(["Camila", "IVA"], page.Items[4].Entries.Select(e => e.AccountName));
         Assert.Equal(LedgerTransactionType.Loan, page.Items[4].Type);
     }
 
@@ -119,7 +119,7 @@ public class LedgerImportTests
     {
         await using (var context = CreateContext())
         {
-            context.Persons.Add(new Person { Id = 4, FirstName = "Hector", LastName = "Pérez" });
+            context.Persons.Add(new Person { Id = 4, FirstName = "Andres", LastName = "Pérez" });
             await context.SaveChangesAsync();
         }
 
@@ -176,7 +176,7 @@ public class LedgerImportTests
 
     private static readonly Dictionary<string, LedgerAccountType> Types = new()
     {
-        ["comun"] = LedgerAccountType.Fund, ["viajes"] = LedgerAccountType.Fund, ["hector"] = LedgerAccountType.Person
+        ["comun"] = LedgerAccountType.Fund, ["viajes"] = LedgerAccountType.Fund, ["andres"] = LedgerAccountType.Person
     };
 
     private static LedgerTransactionType[] Plan(params LedgerImportRow[] rows) =>
@@ -190,7 +190,7 @@ public class LedgerImportTests
         Assert.Equal([LedgerTransactionType.Adjustment, LedgerTransactionType.Adjustment],
             Plan(Row(1, "Común", "Viajes", -5), Row(2, "Viajes", "Común", 6)));
         Assert.Equal([LedgerTransactionType.Adjustment, LedgerTransactionType.Adjustment],
-            Plan(Row(1, "Viajes", "Héctor", null, -5), Row(2, "Héctor", "Viajes", null, 5)));
+            Plan(Row(1, "Viajes", "Andrés", null, -5), Row(2, "Andrés", "Viajes", null, 5)));
     }
 
     [Fact]
