@@ -1,4 +1,5 @@
 using Hekutenantcoreapp.Application.Interfaces;
+using Hekutenantcoreapp.Domain.Catalogs;
 using Hekutenantcoreapp.Domain.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -14,11 +15,11 @@ public class TenantRoleRepository : ITenantRoleRepository
         _roleManager = roleManager;
     }
 
+    // The Admin of a tenant gives these, so a role that reaches beyond the tenant is not offered.
     public async Task<IList<string>> GetAssignableRoleNamesAsync() =>
-        await _roleManager.Roles
-            .Where(r => r.Name != "SuperAdmin")
-            .Select(r => r.Name!)
-            .ToListAsync();
+        (await GetVisibleRolesAsync())
+            .Where(r => !r.Claims.Any(c => PermissionCatalog.GlobalOnly.Contains(c.Module)))
+            .Select(r => r.Name).ToList();
 
     public async Task<IList<TenantRoleResult>> GetVisibleRolesAsync()
     {

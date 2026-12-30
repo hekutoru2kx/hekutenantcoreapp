@@ -6,9 +6,6 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind, vivendappserver): **
 
 ## Pending
 
-- [ ] **Port two access changes from vivendappserver (commit 4d6ad60)** — found 2026-12-29. The details and the user's decision are at the top of
-  "Pending" in the `TASKS.md` of gestamind.
-
 - [ ] **Profile pictures keep the photo's metadata, and can appear sideways** — found 2026-12-30 in vivendappserver. A photo from a phone carries its
   orientation and often the place where it was taken; `ContentService.UploadToSlotAsync` saves both with the picture. Fix: call `AutoOrient()` before
   resizing, and clear `Metadata.ExifProfile`, `XmpProfile` and `IptcProfile` before saving. See `ProfilePictureService` and its test in vivendappserver
@@ -41,6 +38,10 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind, vivendappserver): **
 
 ## Done
 
+- [x] **The `Admin` of a tenant no longer gets permissions of the whole platform (2026-12-30)**, ported from vivendappserver. `PermissionCatalog.GlobalOnly` lists
+  the modules that only SuperAdmin has, now with `AppSettingsPermission`; the claims given before are removed at the next start. The server also refuses to
+  give an employee a role that has any of them, and the list of roles doesn't offer it. A role the person already has can stay.
+  Joining any tenant stays in this template on purpose (decision 2026-12-30, user): a project that does not want it removes it.
 - [x] **ImageSharp 3.2.1 with a Six Labors license (2026-12-29)**: fixes the 6 known vulnerabilities of 3.1.12. Same in the 5 servers of the family.
   - The license is private and only needed to compile. GitHub has it as the secret `SIXLABORS_LICENSE_KEY` (the whole content of the file); on the
     developer's computer `backend/Directory.Build.props` reads it from the user's folder. `*.lic` is ignored by git. Without it the build fails.

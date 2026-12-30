@@ -75,6 +75,9 @@
   <data name="EmployeeAlreadyExists" xml:space="preserve">
     <value>Este usuario ya es empleado en esta entidad</value>
   </data>
+  <data name="RoleNotTenantAssignable" xml:space="preserve">
+    <value>El rol {0} no se puede otorgar aquí, porque su alcance va más allá de esta entidad</value>
+  </data>
   <data name="SuperAdminNotTenantAssignable" xml:space="preserve">
     <value>SuperAdmin solo puede otorgarse desde la página Sistema &gt; Usuarios, no como rol de entidad</value>
   </data>

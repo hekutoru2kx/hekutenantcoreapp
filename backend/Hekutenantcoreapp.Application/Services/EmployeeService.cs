@@ -82,6 +82,7 @@ public class EmployeeService : IEmployeeService
     {
         if (string.Equals(request.RoleName, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
             throw new UserMessageException(_localizer["SuperAdminNotTenantAssignable"]);
+        await RequireAssignableAsync([request.RoleName], held: []);
 
         var existingUserId = await _userRepository.FindUserIdByEmailAsync(request.Email);
         string userId;
@@ -147,13 +148,24 @@ public class EmployeeService : IEmployeeService
         var employee = await _employeeRepository.GetEmployeeByIdAsync(employeeId)
             ?? throw new UserMessageException(_localizer["EmployeeNotFound"]);
 
+        // The form sends back every role, also one that only a SuperAdmin can give now.
+        await RequireAssignableAsync(assignments.Select(a => a.RoleName),
+            held: await _userTenantRoleRepository.GetRoleNamesAsync(employee.UserId, employee.TenantId));
         await _userTenantRoleRepository.AssignRolesAsync(employee.UserId, employee.TenantId, assignments);
+    }
+
+    // The list on the screen only offers these, but a request can ask for any.
+    private async Task RequireAssignableAsync(IEnumerable<string> names, IList<string> held)
+    {
+        var allowed = (await _tenantRoleRepository.GetAssignableRoleNamesAsync()).Concat(held).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (names.FirstOrDefault(name => !allowed.Contains(name)) is { } refused)
+            throw new UserMessageException(_localizer["RoleNotTenantAssignable", refused]);
     }
 
     // Role *names* assignable to an employee — deliberately not gated behind RolesPermission
     // (the System-area role-catalog management permission, SuperAdmin-only). A tenant Admin
     // needs to see this list to assign roles within their own tenant via EmployeesPermission.
-    // Every role in the shared catalog is assignable except SuperAdmin.
+    // Every role in the shared catalog is assignable except those with permissions over the whole platform.
     public async Task<IList<string>> GetAssignableRoleNamesAsync() =>
         await _tenantRoleRepository.GetAssignableRoleNamesAsync();
 

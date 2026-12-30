@@ -15,4 +15,11 @@ public static class PermissionCatalog
         (nameof(AppSettingsPermission), typeof(AppSettingsPermission)),
         (nameof(LoggingSettingsPermission), typeof(LoggingSettingsPermission)),
     ];
+
+    // About the whole platform, so only for SuperAdmin: never for the Admin of a tenant.
+    public static readonly IReadOnlySet<string> GlobalOnly = new HashSet<string>
+    {
+        nameof(TenantsPermission), nameof(RolesPermission), nameof(UserManagementPermission),
+        nameof(MultiTenantSettingsPermission), nameof(LoggingSettingsPermission), nameof(AppSettingsPermission),
+    };
 }

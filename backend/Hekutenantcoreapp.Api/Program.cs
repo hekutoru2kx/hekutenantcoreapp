@@ -307,7 +307,7 @@ using (var scope = app.Services.CreateScope())
     var adminRole = await roleManager.FindByNameAsync("Admin");
     if (adminRole != null)
     {
-        var globalOnlyModules = new[] { nameof(TenantsPermission), nameof(RolesPermission), nameof(UserManagementPermission), nameof(MultiTenantSettingsPermission), nameof(LoggingSettingsPermission) };
+        var globalOnlyModules = PermissionCatalog.GlobalOnly;
 
         var adminClaims = await roleManager.GetClaimsAsync(adminRole);
 

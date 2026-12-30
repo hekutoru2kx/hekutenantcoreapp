@@ -75,6 +75,9 @@
   <data name="EmployeeAlreadyExists" xml:space="preserve">
     <value>This user is already an employee in this tenant</value>
   </data>
+  <data name="RoleNotTenantAssignable" xml:space="preserve">
+    <value>The role {0} can't be given from here, because it reaches beyond this tenant</value>
+  </data>
   <data name="SuperAdminNotTenantAssignable" xml:space="preserve">
     <value>SuperAdmin can only be granted through the System &gt; Users page, not as a tenant role</value>
   </data>
