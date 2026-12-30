@@ -1,0 +1,9 @@
+<Project>
+  <!-- The Six Labors license that ImageSharp asks for when it is compiled. It is private: GitHub gives it as a
+       secret in SIXLABORS_LICENSE_KEY (the whole content of the file), and on the developer's computer it is read
+       from the user's folder. Never copy it into the repository. -->
+  <PropertyGroup>
+    <SixLaborsLicenseKey Condition="'$(SIXLABORS_LICENSE_KEY)' != ''">$(SIXLABORS_LICENSE_KEY)</SixLaborsLicenseKey>
+    <SixLaborsLicenseFile Condition="'$(SIXLABORS_LICENSE_KEY)' == '' And Exists('$(USERPROFILE)\.vivendapp\sixlabors.lic')">$(USERPROFILE)\.vivendapp\sixlabors.lic</SixLaborsLicenseFile>
+  </PropertyGroup>
+</Project>

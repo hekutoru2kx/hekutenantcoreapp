@@ -59,6 +59,9 @@ jobs:
           dotnet-version: '10.x'
 
       - name: Build with dotnet
+        env:
+          # Needed to compile ImageSharp; see backend/Directory.Build.props.
+          SIXLABORS_LICENSE_KEY: ${{ secrets.SIXLABORS_LICENSE_KEY }}
         run: dotnet build ./backend --configuration Release
 
       - name: Test with dotnet
@@ -67,6 +70,9 @@ jobs:
 
       - name: Build EF Core migration bundle
         # Built on every run (PRs included) so a broken migration fails the check early.
+        env:
+          # Needed to compile ImageSharp; see backend/Directory.Build.props.
+          SIXLABORS_LICENSE_KEY: ${{ secrets.SIXLABORS_LICENSE_KEY }}
         run: |
           dotnet tool install --global dotnet-ef --version 10.0.16
           dotnet ef migrations bundle --project ./backend/Hekutenantcoreapp.Infrastructure --startup-project ./backend/Hekutenantcoreapp.Api --configuration Release --output ./efbundle.exe --force

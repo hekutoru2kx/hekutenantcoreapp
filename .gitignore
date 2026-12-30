@@ -22,3 +22,6 @@ Thumbs.db
 # The directory itself is kept (via .gitkeep) so .NET's static-files middleware finds it at startup.
 /backend/Hekutenantcoreapp.Api/wwwroot/*
 !/backend/Hekutenantcoreapp.Api/wwwroot/.gitkeep
+
+# Six Labors license (private)
+*.lic
