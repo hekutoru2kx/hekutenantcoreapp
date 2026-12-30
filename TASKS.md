@@ -6,7 +6,7 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind, vivendappserver): **
 
 ## Pending
 
-- [ ] **Port two access changes from vivendappserver (commit 4d6ad60)** — found 2026-12-29. The details and an open question for the user are at the top of
+- [ ] **Port two access changes from vivendappserver (commit 4d6ad60)** — found 2026-12-29. The details and the user's decision are at the top of
   "Pending" in the `TASKS.md` of gestamind.
 
 - [ ] **Profile pictures keep the photo's metadata, and can appear sideways** — found 2026-12-30 in vivendappserver. A photo from a phone carries its
