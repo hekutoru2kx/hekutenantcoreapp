@@ -10,17 +10,30 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind, vivendappserver): **
 
 - [ ] **Ops: keep hekutenantcoreapp's own database from pausing during idle periods (external keep-alive)** — found 2026-12-25 in gestamind. Gestamind's Supabase project paused after weeks without traffic (2026-09 → 2026-12) and had to be resumed by hand. If this app's database is also on Supabase's free tier, it is exposed to the same risk. Two things do NOT solve it. (1) The App Service Health check: on a Free F1 plan there's no evidence the pings run at all (no `HealthCheckStatus` metric). (2) Any in-app `BackgroundService`: it stops when the idle app is unloaded. The fix must run outside the app, every 1–3 days. Options: a scheduled GitHub Actions job running `SELECT 1` with the `DB_CONNECTION_STRING` secret (GitHub disables scheduled workflows after 60 days without repo activity, which is exactly the long-pause case); an Azure Functions timer calling `GET /health` (wakes both the app and the DB); or an external uptime/cron service hitting `/health`. Pick the same solution as gestamind's pending keep-alive item, so the whole family works the same way. First confirm which DB provider and plan this app uses. **Observation (updated 2026-12-26):** `GET /health` now exists in this repo and runs a real database check, so any of the three options can be used without new code here. **Outage 2026-12-25 → 2026-12-26 (proof of the risk):** this app's Supabase project was paused, so the app failed to start (500.30, `ENOTFOUND` from the pooler). The user resumed it 2026-12-26; a local run against it then started normally. **Decision 2026-12-27 (user): GitHub Actions, replacing the cron-job.org plan from earlier that day.** The private repo `hekutoru2kx/health-monitor` (local copy `D:\health-monitor`) calls `/health` on the five servers of the family once a day (about 07:17 Colombia time), with up to 5 tries so an idle app can wake up. If a link stays unhealthy, it opens an issue assigned to the user, and GitHub emails it. Tested 2026-12-27: simulated failure, email received, automatic close on recovery. No account or code change is needed here. **Still to do:** confirm after more than 7 idle days that the database didn't pause.
 
-- [ ] **Security: Key Vault references + Managed Identity for production secrets** — found 2026-10-01. Production secrets (DB connection string, `Jwt__Key`, SMTP password, blob connection string) live as plain App Service application settings — readable by anyone with portal access, rotated by hand. Fix: enable the App Service's system-assigned Managed Identity, store secrets in Azure Key Vault, replace each setting's value with `@Microsoft.KeyVault(SecretUri=…)`, grant the identity "Key Vault Secrets User". Fold in the already-deferred blob move to `DefaultAzureCredential` (removes the storage connection string entirely). Key Vault is billed per operation — check current pricing (expected to be small at this scale). Same in hekucoreapp, gestamind, ludemia.
-
-- [ ] **CI/CD: staging deployment slot + swap for zero-downtime releases and instant rollback** — found 2026-10-01. The workflow deploys straight to the `Production` slot: every release restarts the live app, and a bad build is live immediately with no quick rollback. Fix: deploy to a `staging` slot (own slot-specific settings: DB/storage pointing at staging resources), run migrations + smoke tests against it, then `az webapp deployment slot swap`; rollback = swap back. **Cost check first:** deployment slots require the App Service Standard tier or higher — confirm the current plan tier and price the upgrade before committing. Same in hekucoreapp, gestamind, ludemia.
-
-- [ ] **CI/CD: branching model + GitHub Environments with approval gates** — found 2026-10-01. Today any push to `main` deploys to production with no review gate or pre-production environment. Fix: protect `main` (PRs only, required status checks = build + tests, at least one review); add a `develop` (or short-lived feature branch → PR) flow that deploys automatically to a **dev/test** environment; define GitHub Environments `staging` and `production` with environment-scoped secrets/OIDC credentials and **required reviewers** on `production`; build the artifact once and promote the same artifact through environments (never rebuild per environment). See the 2026-10-01 interview-prep discussion for the full target design. Same in hekucoreapp, gestamind, ludemia. **Checked 2026-12-27:** the workflow already builds and tests pull requests without deploying them. Still missing: protecting `main`, the environments and the approvals.
-
-- [ ] **Infra: define Azure resources as code (Bicep)** — found 2026-10-01. App Service plan/app, PostgreSQL, storage account and settings were created by hand in the portal, so environments can drift and can't be recreated reliably (needed anyway for the staging environment/slot tasks). Fix: Bicep modules (plan, web app + slots, PostgreSQL, storage, Key Vault, App Insights) with per-environment parameter files, deployed from the pipeline (`az deployment group create`, `what-if` on PRs). Same in hekucoreapp, gestamind, ludemia.
-
 - [ ] **Ops: Application Insights / OpenTelemetry in production** — found 2026-10-01. Production diagnostics rely on the Serilog console/file/Postgres sinks; there's no request/dependency tracing, failure-rate alerting or distributed correlation. Fix: add the Azure Monitor OpenTelemetry distro (`UseAzureMonitor()`), keep Serilog flowing into it, configure sampling (ingestion is billed per GB — set sampling + a daily cap and check pricing), and add alerts on 5xx rate, p95 latency and health-check failures. Same in hekucoreapp, gestamind, ludemia.
 
 ## Deferred — intentional, revisit on trigger
+
+- [ ] **Prepare the infrastructure for real use (group of 5)** — grouped 2026-12-31. Decision 2026-12-31 (user): do them relatively together, in the 5 servers;
+  not needed in this early-to-middle stage of development. _Trigger: a project of the family is going to be used for real, or its data can't be lost._
+  - [ ] **1. Automatic backups of the database.** Supabase makes none for a project on the Free plan. Here there is only template data for now.
+    Idea agreed: a daily `pg_dump` in GitHub Actions to a private container of the Azure storage, kept for 30 days, and one backup restored in a
+    throwaway database to prove that it works.
+  - [ ] **2. Key Vault for the secrets** (found 2026-10-01). They are plain settings of the App Service, readable by anyone with access to the portal. Fix: one
+    Key Vault per project, a managed identity for the app, the role "Key Vault Secrets User", and each setting as `@Microsoft.KeyVault(SecretUri=…)`.
+    This app has none yet. Test it first in one core: it isn't confirmed that it works on the Free F1 plan. A mistake stops the app. It costs about US$0.03 per 10,000
+    reads. Include the move of the file storage to `DefaultAzureCredential`, which removes its connection string.
+    Secrets here: `Jwt__Key`, `Email__SmtpPassword`, `BootstrapAdminPassword`, `ContentStorage__AzureBlob__ConnectionString` and the connection
+    string `DefaultConnection`.
+  - [ ] **3. Azure resources as code, with Bicep** (found 2026-10-01). Everything was created by hand in the portal. Fix: Bicep files for the plan, the app, the storage, the
+    Key Vault and Application Insights, with a parameter file per environment; compare with `what-if` until it reports no changes. Do it after the Key
+    Vault, because the secrets can't be in the files. Supabase stays outside.
+  - [ ] **4. Protect `main`, and approvals before production** (found 2026-10-01). Today any push to `main` deploys. Fix: only pull requests with the build and tests passed, GitHub
+    Environments `staging` and `production` with their own secrets and a required reviewer, and the same built package through both. The workflow already
+    tests pull requests without deploying them. This repository is public, so it can be done now.
+  - [ ] **5. Staging slot, and swap to publish** (found 2026-10-01). Fix: deploy to a hidden copy, test it there and swap; to go back, swap again. It needs the Standard plan, because
+    Free F1 has no slots: South Central US plan (both cores), about US$73 a month at the prices of 2026-12-31. It also needs its own database, because
+    development and production share one.
 
 - [ ] **Dedicated email account for the whole family**, with its own app password, replacing the personal Gmail one (`Email__*` in every Azure app). Decision 2026-12-29 (user): the current password stays until then, although part of it was shown in a work session. _Trigger: before the first of the projects is used for real._
 
@@ -29,12 +42,12 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind, vivendappserver): **
 
 ## Done
 
-- [x] **Limit of wrong passwords (2026-12-31)**, in the 5 servers: after 5 the account waits 15 minutes (`LoginLockout`), also for the phone's sign-in. Meanwhile not
+- [x] **Limit of wrong passwords (2026-12-31, commit 8648c3d)**, in the 5 servers: after 5 the account waits 15 minutes (`LoginLockout`), also for the phone's sign-in. Meanwhile not
   even the right password enters, and the message is the same for a wrong password, a waiting account and one that doesn't exist. Signing in starts the
   count again, and a password reset by an administrator ends the wait. Google sign-in and the sessions already open are not affected. No migration:
   Identity already had the columns. The 15 minutes are also written in the message `InvalidCredentials`.
 - [x] **GitHub warns about vulnerable packages (2026-12-31)**: Dependabot alerts are on in the 5 servers and in `vivendapp`. They only warn; they don't open pull requests.
-- [x] **The workflow uses actions made for Node 24 (2026-12-31)**: checkout 7, setup-node 7, setup-dotnet 6 and azure/login 3. `package-manager-cache` is off, as before.
+- [x] **The workflow uses actions made for Node 24 (2026-12-31, commit 33f5f5d)**: checkout 7, setup-node 7, setup-dotnet 6 and azure/login 3. `package-manager-cache` is off, as before.
 
 - [x] **Fixes for the whole family (2026-12-30, commits 53f9579 and af30ed4)**, in the 5 servers unless noted:
   - Two deploys no longer run at the same time: `concurrency` in the workflow. One waits for the other and none is cancelled halfway; if a third one
