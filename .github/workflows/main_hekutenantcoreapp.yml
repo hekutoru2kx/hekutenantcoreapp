@@ -14,6 +14,12 @@ on:
       - main
   workflow_dispatch:
 
+# One deploy waits for the other: if the older one ended last, production would keep the old code with the
+# new database. A run is never cancelled halfway, because it could be applying a migration.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'deploy-production' }}
+  cancel-in-progress: false
+
 jobs:
   build-and-deploy:
     # Build and deploy merged into one job so the published app never needs to round-trip through

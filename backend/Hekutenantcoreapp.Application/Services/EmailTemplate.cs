@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.Extensions.Localization;
 using Hekutenantcoreapp.Application.Resources;
 
@@ -15,7 +16,7 @@ public class EmailTemplates
     public (string Subject, string Body) Welcome(string fullName)
     {
         var subject = _localizer["EmailWelcomeSubject"];
-        var title = string.Format(_localizer["EmailWelcomeTitle"], fullName);
+        var title = Html("EmailWelcomeTitle", fullName);
         var body = _localizer["EmailWelcomeBody"];
 
         var html = $@"
@@ -29,7 +30,7 @@ public class EmailTemplates
     public (string Subject, string Body) ConfirmEmail(string fullName, string confirmationUrl)
     {
         var subject = _localizer["EmailConfirmSubject"];
-        var title = string.Format(_localizer["EmailConfirmTitle"], fullName);
+        var title = Html("EmailConfirmTitle", fullName);
         var body = _localizer["EmailConfirmBody"];
         var button = _localizer["EmailConfirmButton"];
 
@@ -47,7 +48,7 @@ public class EmailTemplates
     {
         var subject = _localizer["EmailPasswordChangedSubject"];
         var title = _localizer["EmailPasswordChangedTitle"];
-        var body = string.Format(_localizer["EmailPasswordChangedBody"], fullName);
+        var body = Html("EmailPasswordChangedBody", fullName);
 
         var html = $@"
             <h2>{title}</h2>
@@ -61,13 +62,13 @@ public class EmailTemplates
     {
         var subject = _localizer["EmailPasswordResetSubject"];
         var title = _localizer["EmailPasswordResetTitle"];
-        var body = string.Format(_localizer["EmailPasswordResetBody"], fullName);
+        var body = Html("EmailPasswordResetBody", fullName);
         var footer = _localizer["EmailPasswordResetFooter"];
 
         var html = $@"
             <h2>{title}</h2>
             <p>{body}</p>
-            <p style=""font-size: 18px; font-weight: bold;"">{temporaryPassword}</p>
+            <p style=""font-size: 18px; font-weight: bold;"">{WebUtility.HtmlEncode(temporaryPassword)}</p>
             <p>{footer}</p>
         ";
 
@@ -77,16 +78,16 @@ public class EmailTemplates
     public (string Subject, string Body) TenantInvite(string fullName, string tenantName, string roleName, string? temporaryPassword)
     {
         var subject = string.Format(_localizer["EmailTenantInviteSubject"], tenantName);
-        var title = string.Format(_localizer["EmailTenantInviteTitle"], tenantName);
+        var title = Html("EmailTenantInviteTitle", tenantName);
         var body = temporaryPassword != null
-            ? string.Format(_localizer["EmailTenantInviteBodyWithPassword"], fullName, tenantName, roleName)
-            : string.Format(_localizer["EmailTenantInviteBody"], fullName, tenantName, roleName);
+            ? Html("EmailTenantInviteBodyWithPassword", fullName, tenantName, roleName)
+            : Html("EmailTenantInviteBody", fullName, tenantName, roleName);
 
         var html = temporaryPassword != null
             ? $@"
                 <h2>{title}</h2>
                 <p>{body}</p>
-                <p style=""font-size: 18px; font-weight: bold;"">{temporaryPassword}</p>
+                <p style=""font-size: 18px; font-weight: bold;"">{WebUtility.HtmlEncode(temporaryPassword)}</p>
             "
             : $@"
                 <h2>{title}</h2>
@@ -95,4 +96,9 @@ public class EmailTemplates
 
         return (subject, html);
     }
+
+    // Names, titles and reasons are typed by people, so they must not become HTML. Every text with values
+    // goes through here, except the subject, which is plain text.
+    private string Html(string key, params object?[] args) =>
+        string.Format(_localizer[key], args.Select(a => (object?)WebUtility.HtmlEncode(a?.ToString())).ToArray());
 }

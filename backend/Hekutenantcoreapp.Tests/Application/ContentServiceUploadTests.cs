@@ -12,6 +12,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Localization;
 using Moq;
 using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Metadata.Profiles.Exif;
 using SixLabors.ImageSharp.PixelFormats;
 
 namespace Hekutenantcoreapp.Tests.Application;
@@ -104,5 +105,29 @@ public class ContentServiceUploadTests
         await Upload(service, stream, "avatar.png");
 
         _storage.Verify(s => s.SaveAsync(It.IsAny<Stream>(), "avatar.png", "image/png", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // A photo taken with the phone upright is saved lying down, with a note that says so.
+    [Fact]
+    public async Task PhonePhoto_IsStoredUpright_WithoutItsMetadata()
+    {
+        var service = CreateService();
+        Image? saved = null;
+        _storage.Setup(s => s.SaveAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback((Stream content, string _, string _, CancellationToken _) => saved = Image.Load(content))
+            .ReturnsAsync(new StoredBlobRef("test", "blob"));
+        using var photo = new Image<Rgba32>(8, 4);
+        var exif = new ExifProfile();
+        exif.SetValue(ExifTag.Orientation, (ushort)6);
+        exif.SetValue(ExifTag.GPSLatitudeRef, "N");
+        photo.Metadata.ExifProfile = exif;
+        using var stream = new MemoryStream();
+        photo.SaveAsJpeg(stream);
+        stream.Position = 0;
+
+        await Upload(service, stream, "avatar.jpg");
+
+        Assert.Equal((4, 8), (saved!.Width, saved.Height));
+        Assert.Null(saved.Metadata.ExifProfile);
     }
 }

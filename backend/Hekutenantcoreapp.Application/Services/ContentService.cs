@@ -114,6 +114,9 @@ public class ContentService : IContentService
             throw new UserMessageException(_localizer["ContentFileTypeNotAllowed"]);
         var contentType = detectedFormat.DefaultMimeType;
 
+        // Phone photos say which side is up in their metadata, which is removed below.
+        image.Mutate(x => x.AutoOrient());
+
         var maxDimension = slot == ContentSlots.ProfilePicture
             ? settings.ContentAvatarMaxDimension
             : settings.ContentMaxImageDimension;
@@ -126,8 +129,13 @@ public class ContentService : IContentService
             }));
         }
 
-        // Re-encoding (rather than storing the upload verbatim) is what strips EXIF/metadata
-        // and bounds the stored byte size to the resized dimensions.
+        // The place where a photo was taken must not travel with it: saving again keeps the metadata.
+        image.Metadata.ExifProfile = null;
+        image.Metadata.XmpProfile = null;
+        image.Metadata.IptcProfile = null;
+
+        // Re-encoding (rather than storing the upload verbatim) bounds the stored byte size to the
+        // resized dimensions.
         await using var processed = new MemoryStream();
         await image.SaveAsync(processed, detectedFormat);
         var byteSize = processed.Length;

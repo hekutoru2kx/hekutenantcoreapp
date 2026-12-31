@@ -45,6 +45,8 @@
         <mat-form-field appearance="outline">
           <mat-label>{{ 'profile.theme' | transloco }}</mat-label>
           <mat-select formControlName="preferredTheme">
+            <!-- Its own text: the select reads the one of the option once, maybe before the translations arrive. -->
+            <mat-select-trigger>{{ 'theme.' + form.value.preferredTheme | transloco }}</mat-select-trigger>
             @for (option of theme.availableColorThemes; track option.value) {
               <mat-option [value]="option.value">{{ option.labelKey | transloco }}</mat-option>
             }
