@@ -29,7 +29,7 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind, vivendappserver): **
 
 ## Done
 
-- [x] **Fixes for the whole family (2026-12-30)**, in the 5 servers unless noted:
+- [x] **Fixes for the whole family (2026-12-30, commits 53f9579 and af30ed4)**, in the 5 servers unless noted:
   - Two deploys no longer run at the same time: `concurrency` in the workflow. One waits for the other and none is cancelled halfway; if a third one
     arrives, GitHub drops the one waiting, whose commits are in the newest. Pull requests have their own group.
   - Emails: every value inside a text goes through `EmailTemplates.Html`, so it is shown as it was typed. `EmailTemplatesTests` checks every
