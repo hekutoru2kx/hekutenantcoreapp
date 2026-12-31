@@ -15,12 +15,14 @@ namespace Hekutenantcoreapp.Infrastructure.Identity;
 public class UserRepository : IUserRepository
 {
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ICategoryLogger _logger;
     private readonly IStringLocalizer<Messages> _localizer;
 
     private readonly HekutenantcoreappDbContext _context;
 
-    public UserRepository(UserManager<ApplicationUser> userManager, IStringLocalizer<Messages> localizer, HekutenantcoreappDbContext context)
+    public UserRepository(UserManager<ApplicationUser> userManager, IStringLocalizer<Messages> localizer, HekutenantcoreappDbContext context, ICategoryLogger logger)
     {
+        _logger = logger;
         _userManager = userManager;
         _localizer = localizer;
         _context = context;
@@ -50,18 +52,35 @@ public class UserRepository : IUserRepository
 
         // While it waits, not even the right password is accepted, and the answer is the same as for a wrong one:
         // otherwise it would tell who tries passwords that one was right, or that the account exists.
-        if (user == null || await _userManager.IsLockedOutAsync(user))
+        // Only the log tells the cases apart.
+        if (user == null)
+        {
+            // What was typed is not logged: people type their password in this field by mistake.
+            LogRejected("the account does not exist");
             return null;
+        }
+
+        if (await _userManager.IsLockedOutAsync(user))
+        {
+            LogRejected($"account {user.UserName} is locked until {user.LockoutEnd:u}; the password was not checked");
+            return null;
+        }
 
         if (!await _userManager.CheckPasswordAsync(user, password))
         {
             await _userManager.AccessFailedAsync(user);
+            LogRejected(await _userManager.IsLockedOutAsync(user)
+                ? $"wrong password for account {user.UserName}, attempt {LoginLockout.MaxFailedAttempts} of {LoginLockout.MaxFailedAttempts}: locked until {user.LockoutEnd:u}"
+                : $"wrong password for account {user.UserName}, attempt {user.AccessFailedCount} of {LoginLockout.MaxFailedAttempts}");
             return null;
         }
 
         await _userManager.ResetAccessFailedCountAsync(user);
         return user.Id;
     }
+
+    private void LogRejected(string reason) =>
+        _logger.Log(LogCategory.Security, Hekutenantcoreapp.Domain.Enums.LogLevel.Warning, $"Sign-in rejected: {reason}");
 
     public async Task<string?> FindUserIdByEmailAsync(string email)
     {

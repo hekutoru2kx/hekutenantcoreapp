@@ -6,6 +6,15 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind, vivendappserver): **
 
 ## Pending
 
+- [ ] **The SuperAdmin must choose a tenant before opening the pages of Sistema** — found by the user 2026-12-31 in vivendappserver; same code in gestamind,
+  hekutenantcoreapp and vivendappserver. Example: Sistema → Identidad → Usuarios sends to the tenant list, although that page doesn't need one.
+  Cause: `redirectToTenantPicker` in `frontend/src/app/app.ts` sends anyone without a tenant there, except from `TENANT_EXEMPT_ROUTES` (`/tenant-picker`, `/login`, `/register`, `/`).
+  Idea: also leave out the addresses that start with `/system/`, and `/admin/settings`; their routes already check the permission with `claimGuard` and
+  don't use `tenantGuard`. Before that, check that each of those pages and its API calls work without a tenant, and also decide whether the sign-in
+  (`login.ts`) should send the SuperAdmin to the tenant list or to the start page. Test it with a normal user without a tenant too: they must still be
+  sent to the list.
+  Also here: the address is compared with its parameters (`/login?reason=...` is not recognized); vivendappserver cuts them with `split(/[?#]/)[0]`.
+
 - [ ] **Production checks waiting for test data (low priority)** — found 2026-12-27. **Decision 2026-12-27 (user): keep this visible, but it is not a priority; more test data is needed first.** These changes were deployed on 2026-12-27 and pass their automated tests, but nobody has confirmed them by hand in production: A role still works on its expiry day and stops the day after.
 
 - [ ] **Ops: keep hekutenantcoreapp's own database from pausing during idle periods (external keep-alive)** — found 2026-12-25 in gestamind. Gestamind's Supabase project paused after weeks without traffic (2026-09 → 2026-12) and had to be resumed by hand. If this app's database is also on Supabase's free tier, it is exposed to the same risk. Two things do NOT solve it. (1) The App Service Health check: on a Free F1 plan there's no evidence the pings run at all (no `HealthCheckStatus` metric). (2) Any in-app `BackgroundService`: it stops when the idle app is unloaded. The fix must run outside the app, every 1–3 days. Options: a scheduled GitHub Actions job running `SELECT 1` with the `DB_CONNECTION_STRING` secret (GitHub disables scheduled workflows after 60 days without repo activity, which is exactly the long-pause case); an Azure Functions timer calling `GET /health` (wakes both the app and the DB); or an external uptime/cron service hitting `/health`. Pick the same solution as gestamind's pending keep-alive item, so the whole family works the same way. First confirm which DB provider and plan this app uses. **Observation (updated 2026-12-26):** `GET /health` now exists in this repo and runs a real database check, so any of the three options can be used without new code here. **Outage 2026-12-25 → 2026-12-26 (proof of the risk):** this app's Supabase project was paused, so the app failed to start (500.30, `ENOTFOUND` from the pooler). The user resumed it 2026-12-26; a local run against it then started normally. **Decision 2026-12-27 (user): GitHub Actions, replacing the cron-job.org plan from earlier that day.** The private repo `hekutoru2kx/health-monitor` (local copy `D:\health-monitor`) calls `/health` on the five servers of the family once a day (about 07:17 Colombia time), with up to 5 tries so an idle app can wake up. If a link stays unhealthy, it opens an issue assigned to the user, and GitHub emails it. Tested 2026-12-27: simulated failure, email received, automatic close on recovery. No account or code change is needed here. **Still to do:** confirm after more than 7 idle days that the database didn't pause.
@@ -46,6 +55,9 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind, vivendappserver): **
   even the right password enters, and the message is the same for a wrong password, a waiting account and one that doesn't exist. Signing in starts the
   count again, and a password reset by an administrator ends the wait. Google sign-in and the sessions already open are not affected. No migration:
   Identity already had the columns. The 15 minutes are also written in the message `InvalidCredentials`.
+  Checked by the user in production (2026-12-31), also on the phone: a locked account keeps its open session, and a password reset signs it out.
+  Decision 2026-12-31 (user): one message for every case, because the log tells them apart: category Security, "Sign-in rejected: ...", with the
+  account, the attempt number and the time when the lock ends.
 - [x] **GitHub warns about vulnerable packages (2026-12-31)**: Dependabot alerts are on in the 5 servers and in `vivendapp`. They only warn; they don't open pull requests.
 - [x] **The workflow uses actions made for Node 24 (2026-12-31, commit 33f5f5d)**: checkout 7, setup-node 7, setup-dotnet 6 and azure/login 3. `package-manager-cache` is off, as before.
 

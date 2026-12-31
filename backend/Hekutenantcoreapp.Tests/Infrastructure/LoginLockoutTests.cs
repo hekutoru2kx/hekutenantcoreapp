@@ -1,3 +1,5 @@
+using Hekutenantcoreapp.Domain.Enums;
+using Hekutenantcoreapp.Application.Interfaces;
 using Hekutenantcoreapp.Application.Resources;
 using Hekutenantcoreapp.Infrastructure.Data;
 using Hekutenantcoreapp.Infrastructure.Identity;
@@ -19,6 +21,7 @@ public class LoginLockoutTests
 
     private readonly UserManager<ApplicationUser> _users;
     private readonly UserRepository _repository;
+    private readonly List<string> _logged = [];
 
     public LoginLockoutTests()
     {
@@ -27,7 +30,10 @@ public class LoginLockoutTests
         var services = new ServiceCollection().AddLogging().AddSingleton(context);
         services.AddIdentityCore<ApplicationUser>(LoginLockout.Configure).AddEntityFrameworkStores<HekutenantcoreappDbContext>();
         _users = services.BuildServiceProvider().GetRequiredService<UserManager<ApplicationUser>>();
-        _repository = new UserRepository(_users, Mock.Of<IStringLocalizer<Messages>>(), context);
+        var log = new Mock<ICategoryLogger>();
+        log.Setup(l => l.Log(LogCategory.Security, Hekutenantcoreapp.Domain.Enums.LogLevel.Warning, It.IsAny<string>(), null))
+            .Callback((LogCategory _, Hekutenantcoreapp.Domain.Enums.LogLevel _, string message, Exception? _) => _logged.Add(message));
+        _repository = new UserRepository(_users, Mock.Of<IStringLocalizer<Messages>>(), context, log.Object);
     }
 
     private async Task<ApplicationUser> AnaAsync()
@@ -73,5 +79,21 @@ public class LoginLockoutTests
         await FailAsync(4);
 
         Assert.Equal(ana.Id, await _repository.ValidateUserAsync(Email, Password));
+    }
+
+    // The screen shows one message for all of them, so the log has to say which one it was.
+    [Fact]
+    public async Task The_Log_Tells_Why_A_Sign_In_Was_Rejected()
+    {
+        await AnaAsync();
+
+        Assert.Null(await _repository.ValidateUserAsync("typed-by-mistake", "wrong"));
+        await FailAsync(6);
+
+        Assert.Equal(7, _logged.Count);
+        Assert.Equal("Sign-in rejected: the account does not exist", _logged[0]);
+        Assert.Equal("Sign-in rejected: wrong password for account ana, attempt 1 of 5", _logged[1]);
+        Assert.StartsWith("Sign-in rejected: wrong password for account ana, attempt 5 of 5: locked until ", _logged[5]);
+        Assert.StartsWith("Sign-in rejected: account ana is locked until ", _logged[6]);
     }
 }
