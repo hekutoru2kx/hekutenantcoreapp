@@ -32,12 +32,13 @@ jobs:
       id-token: write #This is required for requesting the JWT (azure/login OIDC)
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '26.x'
+          package-manager-cache: false
 
       - name: Install Angular dependencies
         run: npm ci
@@ -60,7 +61,7 @@ jobs:
           Copy-Item -Recurse -Force ./frontend/dist/frontend/browser/* ./backend/Hekutenantcoreapp.Api/wwwroot/
 
       - name: Set up .NET Core
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.x'
 
@@ -108,7 +109,7 @@ jobs:
 
       - name: Login to Azure
         if: github.event_name != 'pull_request'
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_43E3F1B9CDF343C98F603F9BF78AAE11 }}
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_8BC6DFF79B594AEDB9C617FE9F7F9EC2 }}
