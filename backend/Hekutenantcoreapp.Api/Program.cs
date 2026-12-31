@@ -99,7 +99,7 @@ builder.Services.AddDbContext<HekutenantcoreappDbContext>((serviceProvider, opti
 });
 
 // Identity
-builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(LoginLockout.Configure)
     .AddEntityFrameworkStores<HekutenantcoreappDbContext>()
     .AddDefaultTokenProviders()
     .AddErrorDescriber<LocalizedIdentityErrorDescriber>();

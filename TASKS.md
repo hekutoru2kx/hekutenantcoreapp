@@ -29,6 +29,13 @@ family (ludemia, hekucoreapp, hekutenantcoreapp, gestamind, vivendappserver): **
 
 ## Done
 
+- [x] **Limit of wrong passwords (2026-12-31)**, in the 5 servers: after 5 the account waits 15 minutes (`LoginLockout`), also for the phone's sign-in. Meanwhile not
+  even the right password enters, and the message is the same for a wrong password, a waiting account and one that doesn't exist. Signing in starts the
+  count again, and a password reset by an administrator ends the wait. Google sign-in and the sessions already open are not affected. No migration:
+  Identity already had the columns. The 15 minutes are also written in the message `InvalidCredentials`.
+- [x] **GitHub warns about vulnerable packages (2026-12-31)**: Dependabot alerts are on in the 5 servers and in `vivendapp`. They only warn; they don't open pull requests.
+- [x] **The workflow uses actions made for Node 24 (2026-12-31)**: checkout 7, setup-node 7, setup-dotnet 6 and azure/login 3. `package-manager-cache` is off, as before.
+
 - [x] **Fixes for the whole family (2026-12-30, commits 53f9579 and af30ed4)**, in the 5 servers unless noted:
   - Two deploys no longer run at the same time: `concurrency` in the workflow. One waits for the other and none is cancelled halfway; if a third one
     arrives, GitHub drops the one waiting, whose commits are in the newest. Pull requests have their own group.

@@ -4,7 +4,7 @@
     <value>User not found</value>
   </data>
   <data name="InvalidCredentials" xml:space="preserve">
-    <value>Invalid credentials</value>
+    <value>Invalid credentials. Check them or try again in 15 minutes.</value>
   </data>
   <data name="PasswordTooShort" xml:space="preserve">
     <value>Password must be at least {0} characters</value>

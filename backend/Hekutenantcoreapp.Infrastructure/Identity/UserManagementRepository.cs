@@ -213,6 +213,9 @@ public class UserManagementRepository : IUserManagementRepository
             throw new UserMessageException(string.Join(", ", result.Errors.Select(e => e.Description)));
 
         user.MustChangePassword = true;
+        // The new password works at once, also when the wrong ones had closed the account for some minutes.
+        user.LockoutEnd = null;
+        user.AccessFailedCount = 0;
         await _userManager.UpdateAsync(user);
         // Whoever had the old password may have signed in on a phone.
         await _context.RevokeDeviceSessionsAsync(userId);

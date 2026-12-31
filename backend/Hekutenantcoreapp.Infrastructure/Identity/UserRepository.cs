@@ -48,9 +48,18 @@ public class UserRepository : IUserRepository
         var user = await _userManager.FindByEmailAsync(usernameOrEmail)
         ?? await _userManager.FindByNameAsync(usernameOrEmail);
 
-        if (user == null || !await _userManager.CheckPasswordAsync(user, password))
+        // While it waits, not even the right password is accepted, and the answer is the same as for a wrong one:
+        // otherwise it would tell who tries passwords that one was right, or that the account exists.
+        if (user == null || await _userManager.IsLockedOutAsync(user))
             return null;
 
+        if (!await _userManager.CheckPasswordAsync(user, password))
+        {
+            await _userManager.AccessFailedAsync(user);
+            return null;
+        }
+
+        await _userManager.ResetAccessFailedCountAsync(user);
         return user.Id;
     }
 
